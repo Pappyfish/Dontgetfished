@@ -1,0 +1,1216 @@
+/* Don'tGetFished — Pure 8-Bit Retro Pixel Art Stylesheet (v2) */
+:root {
+  --bg-deep: #14182e;
+  --bg-panel: #1f244b;
+  --bg-dark: #0f1224;
+  --border-light: #e0f0ff;
+  --border-mid: #6b7ba4;
+  --border-dark: #090b16;
+  --ice-blue: #7ec8e3;
+  --ice-white: #f4faff;
+  --warm-amber: #f4a261;
+  --fire-red: #e76f51;
+  --danger-red: #d62828;
+  --ok-green: #52b788;
+  --gold: #ffd166;
+  --text-main: #f4faff;
+  --text-dim: #a8b5d1;
+  --mc-slot-bg: #8b8b8b;
+  --mc-slot-dark: #373737;
+  --mc-slot-light: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  padding: 12px;
+  min-height: 100dvh;
+  background: var(--bg-deep);
+  color: var(--text-main);
+  font-family: 'VT323', monospace;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+#game-shell {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+  transition: max-width 0.15s ease;
+}
+
+#game-shell.fishing-active {
+  max-width: 1280px;
+}
+
+#play-area {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+}
+
+#play-area #stage-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pixel-box {
+  background: var(--bg-panel);
+  border: 4px solid var(--border-light);
+  box-shadow:
+    inset -4px -4px 0 0 var(--border-dark),
+    inset 4px 4px 0 0 var(--border-mid),
+    0 4px 0 0 var(--border-dark);
+}
+
+.pixel-box.danger {
+  background: #3d0c11;
+  border-color: #ff6b6b;
+}
+
+/* HUD BAR */
+#hud-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  gap: 8px;
+}
+
+.hud-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-tag {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 12px;
+  color: var(--gold);
+}
+
+.hud-clock-txt {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  color: var(--ice-blue);
+}
+
+.hud-badge {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  padding: 4px 7px;
+  border: 2px solid var(--border-light);
+  background: var(--bg-dark);
+}
+
+.hud-badge.season-fish {
+  background: #1b4332;
+  color: #b7e4c7;
+  border-color: #52b788;
+}
+
+.hud-badge.season-closed {
+  background: #6a040f;
+  color: #ffccd5;
+  border-color: #ff6b6b;
+}
+
+.hud-cash {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 13px;
+  color: var(--gold);
+}
+
+.hud-strikes {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  color: #ff9999;
+}
+
+/* METERS */
+.meter-wrap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.meter-label {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  color: var(--text-dim);
+}
+
+.meter-track {
+  width: 78px;
+  height: 14px;
+  background: var(--bg-dark);
+  border: 2px solid var(--border-light);
+  padding: 1px;
+}
+
+.meter-track.wide {
+  width: 100%;
+  height: 16px;
+}
+
+.meter-fill {
+  height: 100%;
+  width: 100%;
+}
+
+.meter-fill.warmth { background: var(--fire-red); }
+.meter-fill.stamina { background: var(--ice-blue); }
+.meter-fill.amber { background: var(--warm-amber); }
+.meter-fill.green { background: var(--ok-green); }
+.meter-fill.red { background: #ff3b3b; }
+
+.meter-val {
+  font-size: 18px;
+  min-width: 36px;
+}
+
+/* MAIN CANVAS STAGE */
+#stage-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--bg-dark);
+  border: 4px solid var(--border-light);
+  box-shadow: 0 4px 0 0 var(--border-dark);
+  overflow: hidden;
+}
+
+#game-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  cursor: pointer;
+}
+
+#buff-strip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.buff-pill {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  background: #1b4332;
+  color: #d8f3dc;
+  border: 2px solid #95d5b2;
+  padding: 3px 6px;
+}
+
+/* RAID BANNER */
+#raid-banner {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  text-align: center;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.raid-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 13px;
+  color: #ffd166;
+}
+
+.raid-sub {
+  font-size: 18px;
+  color: #ffccd5;
+}
+
+.raid-timer {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 18px;
+  color: #ffffff;
+  margin-top: 4px;
+}
+
+/* BUTTONS */
+.px-btn {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  color: var(--text-main);
+  background: #333c6e;
+  border: 3px solid var(--border-light);
+  box-shadow: inset -3px -3px 0 0 #1b2042, inset 3px 3px 0 0 #5663a8;
+  padding: 8px 11px;
+  cursor: pointer;
+}
+
+.px-btn:hover:not(:disabled) { background: #465394; }
+.px-btn:active:not(:disabled) { transform: translateY(2px); }
+.px-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.px-btn.primary {
+  background: #2d6a4f;
+  box-shadow: inset -3px -3px 0 0 #1b4332, inset 3px 3px 0 0 #52b788;
+}
+.px-btn.primary:hover:not(:disabled) { background: #40916c; }
+
+.px-btn.warn {
+  background: #9c4a1a;
+  box-shadow: inset -3px -3px 0 0 #5c280a, inset 3px 3px 0 0 #e07a3d;
+}
+
+.px-btn.ready-catch {
+  background: #2d6a4f;
+  border-color: #ffd166;
+  color: #ffd166;
+}
+
+.px-btn.danger {
+  background: #9b1c1c;
+  box-shadow: inset -3px -3px 0 0 #580c0c, inset 3px 3px 0 0 #e05252;
+}
+
+.px-btn.small { font-size: 9px; padding: 5px 8px; }
+
+/* OVERLAY SCREENS */
+.overlay-screen {
+  position: absolute;
+  inset: 14px;
+  z-index: 30;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.hook-banner {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92%, 520px);
+  padding: 10px 14px;
+  background: #3d0c11;
+  border-color: var(--gold);
+  text-align: center;
+  z-index: 26;
+}
+
+.hook-banner-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 6px;
+}
+
+.game-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 24px;
+  color: var(--ice-blue);
+  text-shadow: 4px 4px 0 var(--border-dark);
+  margin: 0;
+}
+
+.game-subtitle {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  color: var(--gold);
+  margin: 0;
+}
+
+.title-rules {
+  background: var(--bg-dark);
+  border: 3px solid var(--border-mid);
+  padding: 10px 14px;
+  text-align: left;
+  max-width: 700px;
+  line-height: 1.35;
+  font-size: 19px;
+}
+
+.title-btns {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* MODAL CARDS */
+.modal-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(92%, 620px);
+  padding: 10px 12px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 3px solid var(--border-mid);
+  padding-bottom: 6px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 11px;
+  color: var(--gold);
+}
+
+/* SIDE-DOCKED UNDERWATER FISHING PANEL */
+.fishing-window {
+  flex: 0 0 380px;
+  width: 380px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fish-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.fish-alert-bar {
+  background: #6a040f;
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  line-height: 1.4;
+  padding: 5px 6px;
+  text-align: center;
+}
+
+#fishing-canvas {
+  width: 100%;
+  aspect-ratio: 240 / 128;
+  background: #0b1e3b;
+  border: 4px solid var(--border-light);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  display: block;
+  cursor: pointer;
+}
+
+.fish-status {
+  text-align: center;
+  font-size: 18px;
+  color: var(--ice-white);
+  min-height: 24px;
+}
+
+.fish-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fish-bar-row {
+  display: grid;
+  grid-template-columns: 88px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+}
+
+.fish-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.fish-controls.single {
+  grid-template-columns: 1fr;
+}
+
+.px-btn.wide {
+  width: 100%;
+}
+
+/* TOUCH FISHING CONTROLS (SHOWN ON TOUCH / MOBILE / TABLET) */
+.touch-fish-controls {
+  display: none;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.touch-btn {
+  min-height: 50px;
+  font-size: 10px;
+  line-height: 1.3;
+  padding: 10px 8px;
+  touch-action: none;
+  text-align: center;
+}
+
+.touch-btn.is-holding {
+  background: #40916c;
+  border-color: var(--gold);
+  transform: translateY(2px);
+}
+
+@media (pointer: coarse), (max-width: 1024px) {
+  .touch-fish-controls {
+    display: grid;
+  }
+}
+
+/* ENCOUNTER OVERLAY */
+.encounter-card { width: min(94%, 720px); }
+
+.enc-body {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.enc-portrait-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+#portrait-canvas {
+  width: 120px;
+  height: 120px;
+  background: var(--bg-dark);
+  border: 3px solid var(--border-light);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.enc-scan {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  color: var(--gold);
+  background: var(--bg-dark);
+  border: 2px solid var(--border-mid);
+  padding: 4px;
+  text-align: center;
+  width: 100%;
+}
+
+.enc-name {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 12px;
+  color: var(--ice-blue);
+  margin-bottom: 6px;
+}
+
+.enc-speech {
+  background: var(--bg-dark);
+  border: 3px solid var(--border-mid);
+  padding: 10px;
+  font-size: 21px;
+  line-height: 1.25;
+  margin-bottom: 8px;
+}
+
+.enc-clue-row { font-size: 19px; color: var(--gold); margin-bottom: 4px; }
+
+.enc-hint {
+  font-size: 18px;
+  color: #95d5b2;
+  background: #132a1e;
+  border: 2px solid #52b788;
+  padding: 4px 8px;
+}
+
+.enc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  border-top: 3px solid var(--border-mid);
+  padding-top: 8px;
+}
+
+/* BOTTOM DOCK */
+#bottom-dock {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+
+#action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  align-items: center;
+}
+
+#log-box {
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  min-height: 50px;
+  font-size: 20px;
+  color: var(--ice-white);
+}
+
+/* SUB-PANEL MODAL */
+.panel-card {
+  width: min(95%, 780px);
+  max-height: 86vh;
+}
+
+.panel-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.panel-content {
+  overflow-y: auto;
+  max-height: 390px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 4px;
+}
+
+/* 8-BIT ROD DIAGRAM WORKBENCH */
+.wb-layout {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.wb-diagram-wrap {
+  position: relative;
+  background: #2b211a;
+  border: 4px solid #14100d;
+  box-shadow: inset 3px 3px 0 #4a3a2d, inset -3px -3px 0 #1b140f;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+#wb-rod-canvas {
+  width: 100%;
+  max-width: 340px;
+  aspect-ratio: 220 / 150;
+  background: #14182e;
+  border: 3px solid var(--border-mid);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  display: block;
+}
+
+.wb-part-pills {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.wb-pill {
+  background: var(--bg-dark);
+  border: 2px solid var(--border-mid);
+  padding: 5px 7px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.wb-pill:hover {
+  border-color: var(--ice-blue);
+}
+
+.wb-pill.selected {
+  border-color: var(--gold);
+  background: #252c59;
+}
+
+.wb-pill-label {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+  color: var(--gold);
+}
+
+.wb-pill-val {
+  font-size: 16px;
+  color: var(--ice-white);
+  line-height: 1.05;
+}
+
+.item-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.item-icon-canvas {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  background: #14182e;
+  border: 2px solid var(--border-mid);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.tier-tag {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  padding: 2px 4px;
+  margin-left: 4px;
+  border: 1px solid var(--border-light);
+}
+.tier-1 { background: #4a4e69; color: #f2e9e4; }
+.tier-2 { background: #1d4e89; color: #caf0f8; }
+.tier-3 { background: #b5651d; color: #fff3b0; }
+.tier-4 { background: #6a1b9a; color: #f3e5f5; }
+
+/* 8-BIT PIXEL PARCHMENT BANK MODAL */
+.parchment-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(88%, 420px);
+  padding: 16px 18px;
+  z-index: 28;
+  background: #efe0b9;
+  color: #3a2614;
+  border: 4px solid #4a2e16;
+  box-shadow:
+    inset 0 0 0 4px #dfc48a,
+    inset 0 0 0 7px #b58d52,
+    0 0 0 4px #1b120a,
+    8px 8px 0 rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.parchment-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 3px dashed #7a5229;
+  padding-bottom: 8px;
+}
+
+.parchment-emblem {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 12px;
+  color: #5c2c0e;
+  letter-spacing: 1px;
+}
+
+.parchment-subtitle {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  text-align: center;
+  color: #7a4b1e;
+}
+
+.parchment-terms {
+  background: #e5d09e;
+  border: 3px solid #8c6239;
+  padding: 8px 10px;
+  font-size: 20px;
+  line-height: 1.3;
+  color: #2f1d0e;
+}
+
+.parchment-status {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 11px;
+  text-align: center;
+  padding: 8px;
+  background: #f7ecd0;
+  border: 3px solid #5c3a1a;
+  color: #7b1e1e;
+}
+
+.parchment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.parchment-btn {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  padding: 8px 12px;
+  background: #8c5222;
+  color: #fff6dc;
+  border: 3px solid #3a220d;
+  box-shadow: inset -2px -2px 0 #593212, inset 2px 2px 0 #b8783d;
+  cursor: pointer;
+}
+
+.parchment-btn:hover:not(:disabled) {
+  background: #a4632c;
+}
+
+.parchment-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.parchment-btn.small {
+  padding: 4px 8px;
+  font-size: 9px;
+}
+
+.parchment-seal {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  width: 34px;
+  height: 34px;
+  background: #9e1b1b;
+  border: 3px solid #590d0d;
+  color: #ffd166;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.mc-slot {
+  width: 100%;
+  height: 100%;
+  background: var(--mc-slot-bg);
+  border-top: 4px solid var(--mc-slot-dark);
+  border-left: 4px solid var(--mc-slot-dark);
+  border-right: 4px solid var(--mc-slot-light);
+  border-bottom: 4px solid var(--mc-slot-light);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  text-align: center;
+  cursor: pointer;
+  color: #14182e;
+}
+
+.mc-slot:hover {
+  background: #a5a5a5;
+}
+
+.mc-slot.selected {
+  background: #b8c9ff;
+  outline: 3px solid var(--gold);
+}
+
+.mc-slot-type {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+  color: #242424;
+  margin-bottom: 3px;
+}
+
+.mc-slot-name {
+  font-size: 16px;
+  font-weight: bold;
+  line-height: 1.05;
+  color: #0b0e1a;
+}
+
+.mc-slot-sub {
+  font-size: 14px;
+  color: #6a040f;
+}
+
+.wb-rod-connector {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 12px;
+  color: #d4a373;
+  text-align: center;
+}
+
+.wb-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wb-stats-box {
+  background: var(--bg-dark);
+  border: 2px solid var(--border-mid);
+  padding: 8px 10px;
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.wb-stats-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+
+.wb-inventory-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg-dark);
+  border: 2px solid var(--border-mid);
+  padding: 7px 10px;
+}
+
+.item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.item-name {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  color: var(--ice-white);
+}
+
+.item-meta {
+  font-size: 18px;
+  color: var(--text-dim);
+}
+
+.item-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.sum-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 20px;
+  color: var(--gold);
+  margin: 0;
+}
+
+.sum-body {
+  background: var(--bg-dark);
+  border: 3px solid var(--border-mid);
+  padding: 14px 18px;
+  max-width: 600px;
+  width: 100%;
+  font-size: 21px;
+  line-height: 1.4;
+}
+
+/* TABLET LANDSCAPE & COMPACT DESKTOP (<= 1024px) */
+@media (max-width: 1024px) {
+  body {
+    padding: 8px;
+    align-items: flex-start;
+  }
+  .fishing-window {
+    flex: 0 0 320px;
+    width: 320px;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  #hud-bar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .meter-track {
+    width: 64px;
+  }
+}
+
+/* TABLET PORTRAIT & SMALL LAPTOPS (<= 880px) */
+@media (max-width: 880px) {
+  #play-area {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .fishing-window {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+  #fishing-canvas {
+    max-height: 220px;
+    margin: 0 auto;
+  }
+}
+
+/* MOBILE PHONES (<= 720px) */
+@media (max-width: 720px) {
+  body {
+    padding: 6px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    font-size: 18px;
+  }
+  #game-shell {
+    gap: 6px;
+  }
+  .pixel-box {
+    border-width: 3px;
+  }
+  #hud-bar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .hud-group {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .hud-tag {
+    font-size: 10px;
+  }
+  .hud-badge {
+    font-size: 8px;
+    padding: 3px 5px;
+  }
+  .hud-cash {
+    font-size: 11px;
+  }
+  .hud-strikes {
+    font-size: 8px;
+  }
+  .meter-label {
+    font-size: 8px;
+  }
+  .meter-track {
+    width: 54px;
+    height: 12px;
+  }
+  .meter-val {
+    font-size: 16px;
+    min-width: 30px;
+  }
+
+  #bottom-dock {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  #action-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    padding: 6px;
+  }
+  #action-bar .px-btn {
+    padding: 10px 4px;
+    font-size: 8px;
+    min-height: 42px;
+  }
+  #btn-repair {
+    grid-column: 1 / -1;
+  }
+  #log-box {
+    min-height: 40px;
+    padding: 6px 8px;
+    font-size: 17px;
+  }
+
+  /* Fixed full-viewport scrollable overlays centered cleanly on mobile */
+  .overlay-screen,
+  .modal-card,
+  .parchment-card {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: 8px;
+    right: 8px;
+    bottom: auto;
+    transform: none;
+    width: auto;
+    max-width: 540px;
+    margin: 0 auto;
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    z-index: 60;
+    box-shadow:
+      0 0 0 100vmax rgba(6, 8, 18, 0.75),
+      inset -4px -4px 0 0 var(--border-dark),
+      inset 4px 4px 0 0 var(--border-mid),
+      0 4px 0 0 var(--border-dark);
+  }
+  .parchment-card {
+    box-shadow:
+      0 0 0 100vmax rgba(6, 8, 18, 0.75),
+      inset 0 0 0 4px #dfc48a,
+      inset 0 0 0 7px #b58d52,
+      0 0 0 4px #1b120a;
+  }
+  .overlay-screen {
+    justify-content: flex-start;
+    padding: 14px 12px;
+    gap: 10px;
+  }
+  .modal-header {
+    flex-wrap: wrap;
+    font-size: 10px;
+  }
+  .game-title {
+    font-size: 17px;
+  }
+  .game-subtitle {
+    font-size: 8px;
+    line-height: 1.4;
+  }
+  .title-rules {
+    font-size: 17px;
+    padding: 8px 10px;
+  }
+  .panel-content {
+    max-height: 62dvh;
+  }
+  .enc-body {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .enc-speech,
+  .enc-clue-row,
+  .item-info,
+  .item-name,
+  .item-meta {
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+  .enc-actions {
+    justify-content: stretch;
+  }
+  .enc-actions .px-btn {
+    flex: 1 1 auto;
+    min-height: 42px;
+  }
+  .wb-layout {
+    grid-template-columns: 1fr;
+  }
+  #portrait-canvas {
+    width: 96px;
+    height: 96px;
+    margin: 0 auto;
+  }
+  .item-left {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+  .item-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .item-actions {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  /* Compact raid & giant hook banners so they don't cover cabin gear on small screens */
+  #raid-banner,
+  .hook-banner {
+    top: 4px;
+    padding: 5px 8px;
+    width: 94%;
+  }
+  .raid-title {
+    font-size: 9px;
+  }
+  .raid-sub {
+    font-size: 14px;
+  }
+  .raid-timer {
+    font-size: 13px;
+    margin-top: 2px;
+  }
+  .fish-bar-row {
+    grid-template-columns: 70px 1fr 38px;
+    font-size: 8px;
+    gap: 6px;
+  }
+  .fish-status {
+    font-size: 16px;
+    min-height: 20px;
+  }
+  .touch-btn {
+    min-height: 54px;
+    font-size: 9px;
+  }
+}
+
+/* MOBILE LANDSCAPE — RESTORE DUAL-SCREEN SIDE-BY-SIDE VIEW */
+@media (max-height: 520px) and (orientation: landscape) {
+  body {
+    padding: 4px;
+    align-items: flex-start;
+  }
+  #play-area {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .fishing-window {
+    flex: 0 0 43%;
+    width: 43%;
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  #fishing-canvas {
+    max-height: none;
+  }
+  .touch-btn {
+    min-height: 40px;
+    padding: 6px 4px;
+    font-size: 8px;
+  }
+}
