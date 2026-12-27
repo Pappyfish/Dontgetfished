@@ -33,6 +33,48 @@ const GAME_DATA = {
   },
 
   // =========================================================
+  // 0. DIFFICULTY PRESETS & ENDLESS MODE
+  // =========================================================
+  difficulties: {
+    easy: {
+      id: 'easy',
+      label: 'EASY',
+      startingCash: 100,
+      priceMult: 0.9,
+      giantStartAbsMonth: 19, // Year 2 JUL (last 6 months)
+      giantHookSec: 7.5,
+      giantCrashSec: 7.0,
+      giantTriggerMin: 8,
+      giantTriggerMax: 22,
+      desc: '$100 start • Prices -10% • Giant Fish from Y2 JUL (7.5s reaction).'
+    },
+    medium: {
+      id: 'medium',
+      label: 'MEDIUM',
+      startingCash: 60,
+      priceMult: 1.1,
+      giantStartAbsMonth: 13, // Year 2 JAN (final 12 months)
+      giantHookSec: 6.0,
+      giantCrashSec: 5.5,
+      giantTriggerMin: 6,
+      giantTriggerMax: 21,
+      desc: '$60 start • Prices +10% • Giant Fish from Y2 JAN (6.0s reaction).'
+    },
+    hard: {
+      id: 'hard',
+      label: 'HARD',
+      startingCash: 60,
+      priceMult: 1.3,
+      giantStartAbsMonth: 2, // Year 1 FEB (from month 2!)
+      giantHookSec: 4.2,
+      giantCrashSec: 3.8,
+      giantTriggerMin: 4,
+      giantTriggerMax: 16,
+      desc: '$60 start • Prices +30% • Giant Fish from Y1 FEB (4.2s/3.8s reaction)!'
+    }
+  },
+
+  // =========================================================
   // 1. FOUR-PART FISHING RIG (4 TIERS EACH, LOWERED PRICES)
   // =========================================================
   gear: {
@@ -58,7 +100,7 @@ const GAME_DATA = {
       { id: 'hook_t1', name: 'Bent Iron Hook', tier: 1, category: 'hook', icon: 'hook', price: 0, fishSpeedMult: 1.0, hookRate: 1.0, fishTier: 2, desc: 'Lv.1 normal fish speed (100%).' },
       { id: 'hook_t2', name: 'Barbed Steel Hook', tier: 2, category: 'hook', icon: 'hook', price: 55, fishSpeedMult: 0.85, hookRate: 1.25, fishTier: 3, desc: 'Lv.2 slows fish speed by 15%.' },
       { id: 'hook_t3', name: 'Treble Ice Hook', tier: 3, category: 'hook', icon: 'hook', price: 120, fishSpeedMult: 0.72, hookRate: 1.5, fishTier: 3, desc: 'Lv.3 slows fish speed by 28%.' },
-      { id: 'hook_t4', name: 'Abyssal Fang Hook', tier: 4, category: 'hook', icon: 'hook', price: 230, fishSpeedMult: 0.58, hookRate: 1.85, fishTier: 3, desc: 'Lv.4 slows fish speed by 42%.' }
+      { id: 'hook_t4', name: 'Abyssal Fang Hook', tier: 4, category: 'hook', icon: 'hook', price: 230, fishSpeedMult: 0.58, hookRate: 1.85, fishTier: 4, desc: 'Lv.4 slows fish speed by 42% & unlocks Tier 4 legendary fish.' }
     ]
   },
 
@@ -90,14 +132,28 @@ const GAME_DATA = {
   ],
 
   // =========================================================
-  // 4. FISH SPECIES
+  // 4. FISH SPECIES (14 CATCHABLE SPECIES ACROSS TIERS 1-4)
   // =========================================================
   fish: [
+    // Tier 1 — Common
+    { id: 'fish_minnow', name: 'Snow Minnow', tier: 1, icon: 'fish', price: 15, difficulty: 0.9, color: '#cdeac0', size: 1, warmth: 18, stamina: 20, buffId: 'quick_hands', buffText: 'Quick Hands: +3s Hide Time vs Wardens' },
     { id: 'fish_perch', name: 'Ice Perch', tier: 1, icon: 'fish', price: 18, difficulty: 1.0, color: '#52b788', size: 1, warmth: 30, stamina: 25, buffId: null, buffText: '+30% Warmth, +25% Stamina' },
     { id: 'fish_smelt', name: 'Silver Smelt', tier: 1, icon: 'fish', price: 26, difficulty: 1.15, color: '#a9d6e5', size: 1, warmth: 20, stamina: 20, buffId: 'sharp_eye', buffText: 'Sharp Eye: Hints at 1 clue on next visitor' },
+    { id: 'fish_char', name: 'Arctic Char', tier: 1, icon: 'fish', price: 32, difficulty: 1.2, color: '#ff8fa3', size: 1, warmth: 45, stamina: 25, buffId: null, buffText: 'Warm Fillet: +45% Warmth, +25% Stamina' },
+    // Tier 2 — Mid-Depth
+    { id: 'fish_trout', name: 'Glacier Trout', tier: 2, icon: 'fish', price: 42, difficulty: 1.3, color: '#4cc9f0', size: 2, warmth: 30, stamina: 30, buffId: 'sharp_eye', buffText: 'Sharp Eye: Hints at 1 clue on next visitor' },
     { id: 'fish_pike', name: 'Frost Pike', tier: 2, icon: 'fish', price: 48, difficulty: 1.35, color: '#4895ef', size: 2, warmth: 35, stamina: 35, buffId: 'iron_grip', buffText: 'Iron Grip: Stronger pull for 1 month' },
+    { id: 'fish_burbot', name: 'Burbot Catfish', tier: 2, icon: 'fish', price: 55, difficulty: 1.4, color: '#8d6e63', size: 2, warmth: 55, stamina: 35, buffId: null, buffText: 'Hearty Stew: +55% Warmth, +35% Stamina' },
     { id: 'fish_eel', name: 'Shadow Eel', tier: 2, icon: 'fish', price: 65, difficulty: 1.5, color: '#9b5de5', size: 2, warmth: 25, stamina: 30, buffId: 'quick_hands', buffText: 'Quick Hands: +3s Hide Time vs Wardens' },
+    { id: 'fish_walleye', name: 'Crystal Walleye', tier: 2, icon: 'fish', price: 74, difficulty: 1.55, color: '#80ed99', size: 2, warmth: 35, stamina: 40, buffId: 'iron_grip', buffText: 'Iron Grip: Stronger pull for 1 month' },
+    // Tier 3 — Deep Rare (LV.2+ Hook)
+    { id: 'fish_salmon', name: 'Crimson Salmon', tier: 3, icon: 'fish', price: 98, difficulty: 1.65, color: '#e63946', size: 3, warmth: 45, stamina: 45, buffId: 'iron_grip', buffText: 'Rich Fillet: +45% Warmth/Stam + Iron Grip' },
     { id: 'fish_sturgeon', name: 'Deep Sturgeon', tier: 3, icon: 'fish', price: 120, difficulty: 1.75, color: '#ffd166', size: 3, warmth: 50, stamina: 50, buffId: 'sharp_eye', buffText: 'Big Feast: +50% Warmth/Stam + Sharp Eye' },
+    { id: 'fish_angler', name: 'Lantern Angler', tier: 3, icon: 'fish', price: 135, difficulty: 1.85, color: '#ff9f1c', size: 3, warmth: 40, stamina: 55, buffId: 'quick_hands', buffText: 'Glowing Meal: +40% Warmth, +55% Stam + Quick Hands' },
+    // Tier 4 — Abyssal Legendary (LV.4 Hook Exclusive)
+    { id: 'fish_coelacanth', name: 'Phantom Coelacanth', tier: 4, icon: 'fish', price: 185, difficulty: 2.0, color: '#7209b7', size: 3, warmth: 60, stamina: 60, buffId: 'sharp_eye', buffText: 'Ancient Relic: +60% Warmth/Stam + Sharp Eye' },
+    { id: 'fish_koi', name: 'Golden Ice Koi', tier: 4, icon: 'fish', price: 230, difficulty: 2.15, color: '#ffbe0b', size: 3, warmth: 75, stamina: 75, buffId: 'iron_grip', buffText: 'Mythic Feast: +75% Warmth/Stam + Iron Grip' },
+    // Special Event Catch
     { id: 'fish_man_catch', name: 'Captive Fish-Man', tier: 99, icon: 'fish', price: 140, difficulty: 1.5, color: '#38b000', size: 3, warmth: 45, stamina: 45, buffId: 'sharp_eye', buffText: 'Transformed Fish-Man! Sell for $140 or grill!' }
   ],
 

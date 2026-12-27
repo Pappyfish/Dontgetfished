@@ -135,6 +135,24 @@ body {
   border-color: #ff6b6b;
 }
 
+.hud-badge.mode-badge.diff-easy {
+  background: #1b4332;
+  color: #b7e4c7;
+  border-color: #52b788;
+}
+
+.hud-badge.mode-badge.diff-medium {
+  background: #4a3700;
+  color: #ffd166;
+  border-color: #ffd166;
+}
+
+.hud-badge.mode-badge.diff-hard {
+  background: #5c0a14;
+  color: #ff9999;
+  border-color: #ff4d4d;
+}
+
 .hud-cash {
   font-family: 'Press Start 2P', monospace;
   font-size: 13px;
@@ -356,6 +374,69 @@ body {
   max-width: 700px;
   line-height: 1.35;
   font-size: 19px;
+}
+
+.setup-box {
+  background: var(--bg-dark);
+  border: 3px solid var(--border-mid);
+  padding: 8px 12px;
+  width: 100%;
+  max-width: 700px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.setup-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.setup-label {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  color: var(--gold);
+}
+
+.diff-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.diff-btn.active[data-diff="easy"] {
+  background: #2d6a4f;
+  border-color: #95d5b2;
+  color: #d8f3dc;
+}
+
+.diff-btn.active[data-diff="medium"] {
+  background: #8a5a00;
+  border-color: var(--gold);
+  color: #fff3b0;
+}
+
+.diff-btn.active[data-diff="hard"] {
+  background: #9b1c1c;
+  border-color: #ff8585;
+  color: #ffccd5;
+}
+
+.endless-btn.active {
+  background: #5a189a;
+  border-color: #e0aaff;
+  color: #f3e5f5;
+}
+
+.diff-desc {
+  font-size: 18px;
+  color: var(--ice-blue);
+  text-align: center;
+  line-height: 1.25;
 }
 
 .title-btns {
@@ -1111,6 +1192,12 @@ body {
   .title-rules {
     font-size: 17px;
     padding: 8px 10px;
+  }
+  .setup-box {
+    padding: 8px;
+  }
+  .diff-desc {
+    font-size: 16px;
   }
   .panel-content {
     max-height: 62dvh;

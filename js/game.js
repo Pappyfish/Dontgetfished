@@ -25,8 +25,21 @@
   // =========================================================
   // GAME STATE
   // =========================================================
-  function createFreshState() {
+  function getDiffConfig(diffId) {
+    const id = diffId || (state && state.difficulty) || 'medium';
+    return (GAME_DATA.difficulties && GAME_DATA.difficulties[id]) || GAME_DATA.difficulties.medium;
+  }
+
+  function getPrice(basePrice) {
+    if (!basePrice || basePrice <= 0) return 0;
+    return Math.max(1, Math.round(basePrice * getDiffConfig().priceMult));
+  }
+
+  function createFreshState(diffId = 'medium', endlessMode = false) {
+    const diff = getDiffConfig(diffId);
     return {
+      difficulty: diff.id,
+      endlessMode: !!endlessMode,
       year: 1,
       month: 1,             // 1..12
       monthElapsed: 0,      // 0..monthDurationSec
@@ -49,7 +62,7 @@
         wallBroken: false
       },
 
-      cash: GAME_DATA.config.startingCash,
+      cash: diff.startingCash,
       warmth: 100,
       stamina: 100,
       strikes: 0,
@@ -121,7 +134,9 @@
     };
   }
 
-  let state = createFreshState();
+  let selectedDifficulty = 'medium';
+  let selectedEndless = false;
+  let state = createFreshState(selectedDifficulty, selectedEndless);
   let tick = 0;
   let lastTime = performance.now();
   let currentPanelTab = null;
@@ -201,6 +216,10 @@
     return (state.year - 1) * GAME_DATA.config.monthsPerYear + state.month;
   }
 
+  function isGiantThreatActive() {
+    return getAbsMonth() >= getDiffConfig().giantStartAbsMonth;
+  }
+
   function scheduleMonthEvents() {
     state.eventTriggeredThisMonth = false;
     state.eventTriggerAt = 8 + Math.random() * 14;
@@ -217,12 +236,17 @@
       state.maxRaidsThisMonth = 0;
       state.nextRaidAt = 999;
     }
+    const diff = getDiffConfig();
     state.giantHookTriggeredThisMonth = false;
-    state.giantHookTriggerAt = (state.year >= 2 && state.month >= 7) ? (6 + Math.random() * 16) : 999;
+    state.giantHookTriggerAt = isGiantThreatActive()
+      ? (diff.giantTriggerMin + Math.random() * (diff.giantTriggerMax - diff.giantTriggerMin))
+      : 999;
   }
 
   function saveGame() {
     const data = {
+      difficulty: state.difficulty,
+      endlessMode: state.endlessMode,
       year: state.year,
       month: state.month,
       monthElapsed: state.monthElapsed,
@@ -252,8 +276,10 @@
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return false;
       const saved = JSON.parse(raw);
-      state = createFreshState();
+      state = createFreshState(saved.difficulty || 'medium', !!saved.endlessMode);
       Object.assign(state, saved);
+      if (!state.difficulty || !GAME_DATA.difficulties[state.difficulty]) state.difficulty = 'medium';
+      state.endlessMode = !!state.endlessMode;
       if (!state.stats) state.stats = { fishCaught: 0, impostorsFoiled: 0, wardensPassed: 0, fishSalesEarned: 0, hooksShot: 0 };
       if (state.stats.fishSalesEarned === undefined) state.stats.fishSalesEarned = 0;
       if (state.stats.hooksShot === undefined) state.stats.hooksShot = 0;
@@ -279,6 +305,12 @@
   function updateHUD() {
     const mName = GAME_DATA.config.monthNames[state.month];
     $('hud-date').textContent = `Y${state.year} ${mName} (${state.month})`;
+    const diff = getDiffConfig();
+    const modeBadge = $('hud-mode');
+    if (modeBadge) {
+      modeBadge.textContent = state.endlessMode ? `${diff.label} ∞` : diff.label;
+      modeBadge.className = `hud-badge mode-badge diff-${diff.id}`;
+    }
     const remSec = Math.max(0, Math.ceil(GAME_DATA.config.monthDurationSec - state.monthElapsed));
     $('hud-clock-text').textContent = state.timePaused ? 'PAUSED' : `${remSec}s`;
     $('hud-clock-text').style.color = state.timePaused ? '#ffd166' : '';
@@ -387,8 +419,8 @@
     const canTrigger = state.phase === 'cabin' || (state.phase === 'fishing' && !state.activeCabinEvent);
     const whileFishing = state.phase === 'fishing';
 
-    // Final 6 months (Year 2 JUL-DEC): Giant Leviathan Hook OR Giant Fish Crash into cabin!
-    if (canTrigger && state.year >= 2 && state.month >= 7 && !state.giantHookTriggeredThisMonth && state.monthElapsed >= state.giantHookTriggerAt) {
+    // Giant Leviathan Hook OR Giant Fish Crash into cabin (timing depends on difficulty)!
+    if (canTrigger && isGiantThreatActive() && !state.giantHookTriggeredThisMonth && state.monthElapsed >= state.giantHookTriggerAt) {
       const kind = Math.random() < 0.5 ? 'giant_hook' : 'giant_crash';
       startGiantThreat(kind, whileFishing);
       return;
@@ -444,8 +476,8 @@
   function advanceMonthRealTime() {
     state.monthElapsed = 0;
 
-    // Check 2-Year Victory (finished Year 2 Month 12)
-    if (state.year >= GAME_DATA.config.totalYears && state.month >= GAME_DATA.config.monthsPerYear) {
+    // Check 2-Year Victory (skipped in Endless Mode)
+    if (!state.endlessMode && state.year >= GAME_DATA.config.totalYears && state.month >= GAME_DATA.config.monthsPerYear) {
       Audio8Bit.catchWin();
       clearSave();
       const coolerValue = state.cooler.reduce((sum, fid) => sum + (getFishObj(fid)?.price || 0), 0);
@@ -460,6 +492,9 @@
 
     // Fish-Man Helper fishing on extra ice holes (#2, #3, #4) — scales with season temperature
     let extraMsg = '';
+    if (state.endlessMode && state.year === GAME_DATA.config.totalYears && state.month === GAME_DATA.config.monthsPerYear) {
+      extraMsg += ' 2 YEARS SURVIVED! Endless Mode continues!';
+    }
     const extraHoles = (state.upgrades.upg_hole2 ? 1 : 0) + (state.upgrades.upg_hole3 ? 1 : 0) + (state.upgrades.upg_hole4 ? 1 : 0);
     const activeHelpers = Math.min(state.fishHelpers || 0, extraHoles);
     if (activeHelpers > 0) {
@@ -494,7 +529,7 @@
 
     const mName = GAME_DATA.config.monthNames[state.month];
     const seasonMsg = state.isClosedSeason() ? 'CLOSED SEASON (Wardens active!)' : 'FISHING SEASON (Watch for fake buyers!)';
-    const leviMsg = (state.year >= 2 && state.month >= 7) ? ' WARNING: Giant Leviathan sighted outside!' : '';
+    const leviMsg = isGiantThreatActive() ? ' WARNING: Giant Leviathan sighted outside!' : '';
     log(`New Month: Y${state.year} ${mName} (Month ${state.month}) — ${seasonMsg}${extraMsg}${leviMsg}`);
     Audio8Bit.click();
     updateHUD();
@@ -505,12 +540,12 @@
   // =========================================================
   function spawnSwimmers() {
     const normalFish = GAME_DATA.fish.filter((f) => f.tier < 99);
-    return Array.from({ length: 5 }, (_, i) => {
+    return Array.from({ length: 6 }, (_, i) => {
       const sp = normalFish[Math.floor(Math.random() * normalFish.length)];
       const dir = Math.random() < 0.5 ? 1 : -1;
       return {
         x: Math.random() * 220 + 10,
-        y: 34 + i * 16 + Math.random() * 6,
+        y: 30 + i * 14 + Math.random() * 5,
         dir,
         speed: (14 + Math.random() * 18) * dir,
         color: sp.color,
@@ -944,15 +979,17 @@
     const btn = $('btn-shoot-hook');
     const shells = state.inventory.item_shotgun_shell || 0;
     const isCrash = state.phase === 'giant_crash' || state.activeCabinEvent === 'giant_crash';
+    const shotgunCost = getPrice(350);
+    const shellCost = getPrice(130);
     if (state.phase === 'fishing') {
       btn.disabled = true;
       btn.textContent = 'PULL UP [ESC] FIRST!';
     } else if (!state.upgrades.upg_shotgun) {
       btn.disabled = true;
-      btn.textContent = 'NEED SHOTGUN ($350)';
+      btn.textContent = `NEED SHOTGUN ($${shotgunCost})`;
     } else if (shells <= 0) {
       btn.disabled = true;
-      btn.textContent = 'NO SHELLS ($130)';
+      btn.textContent = `NO SHELLS ($${shellCost})`;
     } else {
       btn.disabled = false;
       btn.textContent = isCrash ? `SHOOT FISH! [F] (${shells})` : `SHOOT HOOK! [F] (${shells})`;
@@ -960,8 +997,9 @@
   }
 
   function startGiantThreat(kind, whileFishing = false) {
+    const diff = getDiffConfig();
     state.giantHookTriggeredThisMonth = true;
-    state.giantHookTimer = kind === 'giant_crash' ? 5.5 : 6.0;
+    state.giantHookTimer = kind === 'giant_crash' ? diff.giantCrashSec : diff.giantHookSec;
     if (whileFishing) {
       state.activeCabinEvent = kind;
     } else {
@@ -972,14 +1010,16 @@
     Audio8Bit.giantHook();
 
     // Both Giant Hook & Giant Fish Crash damage the cabin structure!
+    const winCost = getPrice(GAME_DATA.config.windowRepairCost);
+    const wallCost = getPrice(GAME_DATA.config.wallRepairCost);
     let dmgNote = '';
     if (kind === 'giant_crash') {
       if (!state.cabinDamage.windowBroken) {
         state.cabinDamage.windowBroken = true;
-        dmgNote = ` Window smashed ($${GAME_DATA.config.windowRepairCost} to repair)!`;
+        dmgNote = ` Window smashed ($${winCost} to repair)!`;
       } else if (!state.cabinDamage.wallBroken) {
         state.cabinDamage.wallBroken = true;
-        dmgNote = ` Cabin wall smashed ($${GAME_DATA.config.wallRepairCost} to repair)!`;
+        dmgNote = ` Cabin wall smashed ($${wallCost} to repair)!`;
       }
       $('hook-banner-title').textContent = '! GIANT FISH CRASHED INTO CABIN !';
       $('hook-banner-sub').textContent = whileFishing
@@ -988,10 +1028,10 @@
     } else {
       if (!state.cabinDamage.wallBroken) {
         state.cabinDamage.wallBroken = true;
-        dmgNote = ` Giant hook ripped the wall ($${GAME_DATA.config.wallRepairCost} to repair)!`;
+        dmgNote = ` Giant hook ripped the wall ($${wallCost} to repair)!`;
       } else if (!state.cabinDamage.windowBroken) {
         state.cabinDamage.windowBroken = true;
-        dmgNote = ` Giant hook shattered the window ($${GAME_DATA.config.windowRepairCost} to repair)!`;
+        dmgNote = ` Giant hook shattered the window ($${winCost} to repair)!`;
       }
       $('hook-banner-title').textContent = '! GIANT FISH HOOK IN CABIN !';
       $('hook-banner-sub').textContent = whileFishing
@@ -1024,26 +1064,30 @@
       $('fish-alert-bar').classList.add('hidden');
       state.activeCabinEvent = null;
       Audio8Bit.gurgle();
+      const shotgunCost = getPrice(350);
+      const shellCost = getPrice(130);
       triggerEnding(
         wasCrash ? 'CABIN BREACHED!' : 'CABIN GOT FISHED!',
         wasCrash
-          ? 'A colossal Leviathan burst straight into your cabin and dragged you under the ice! Buy the Cabin Shotgun ($350) + Shotgun Shells ($130) to blast it back.'
-          : 'A colossal Leviathan outside your window hooked your entire cabin and dragged it under the ice! Buy the Cabin Shotgun ($350) + Shotgun Shells ($130) to shoot the hook down.'
+          ? `A colossal Leviathan burst straight into your cabin and dragged you under the ice! Buy the Cabin Shotgun ($${shotgunCost}) + Shotgun Shells ($${shellCost}) to blast it back.`
+          : `A colossal Leviathan outside your window hooked your entire cabin and dragged it under the ice! Buy the Cabin Shotgun ($${shotgunCost}) + Shotgun Shells ($${shellCost}) to shoot the hook down.`
       );
     }
   }
 
   function shootGiantHook() {
     if (state.phase !== 'giant_hook' && state.phase !== 'giant_crash') return;
+    const shotgunCost = getPrice(350);
+    const shellCost = getPrice(130);
     if (!state.upgrades.upg_shotgun) {
       Audio8Bit.fail();
-      log('You have no Cabin Shotgun! Buy it in Cabin Upgrades ($350).');
+      log(`You have no Cabin Shotgun! Buy it in Cabin Upgrades ($${shotgunCost}).`);
       return;
     }
     const shells = state.inventory.item_shotgun_shell || 0;
     if (shells <= 0) {
       Audio8Bit.fail();
-      log('OUT OF AMMO! Buy Shotgun Shells ($130 each) in Shop -> Bait & Items!');
+      log(`OUT OF AMMO! Buy Shotgun Shells ($${shellCost} each) in Shop -> Bait & Items!`);
       return;
     }
     state.inventory.item_shotgun_shell--;
@@ -1403,11 +1447,25 @@
     $('panel-modal').classList.add('hidden');
     $('bank-overlay').classList.add('hidden');
 
+    const diff = getDiffConfig();
+    const mName = GAME_DATA.config.monthNames[state.month] || '';
+    const modeLine = `Mode: ${diff.label}${state.endlessMode ? ' (ENDLESS ∞)' : ' (2-YEAR)'} | Reached: Y${state.year} ${mName} (${getAbsMonth()} mo)`;
+    const fullDesc = `${desc}\n${modeLine}`;
     $('sum-title').textContent = title;
-    $('sum-body').innerHTML = desc.split('\n').map((l) => `<div>${l}</div>`).join('');
+    $('sum-body').innerHTML = fullDesc.split('\n').map((l) => `<div>${l}</div>`).join('');
     const act = $('sum-actions');
     act.innerHTML = '';
     act.appendChild(makeBtn('PLAY AGAIN', 'primary', startNewRun));
+    act.appendChild(makeBtn('TITLE / MODE', '', () => {
+      Audio8Bit.click();
+      state.phase = 'title';
+      $('summary-screen').classList.add('hidden');
+      $('hud-bar').classList.add('hidden');
+      $('bottom-dock').classList.add('hidden');
+      $('title-screen').classList.remove('hidden');
+      $('btn-continue').classList.add('hidden');
+      updateTitleSetupUI();
+    }));
     $('summary-screen').classList.remove('hidden');
     updateHUD();
   }
@@ -1635,9 +1693,10 @@
           const act = document.createElement('div');
           act.className = 'item-actions';
           if (nextObj) {
-            const btn = makeBtn(`UPGRADE $${nextObj.price}`, 'primary', () => {
-              if (state.cash < nextObj.price) return Audio8Bit.fail();
-              state.cash -= nextObj.price;
+            const cost = getPrice(nextObj.price);
+            const btn = makeBtn(`UPGRADE $${cost}`, 'primary', () => {
+              if (state.cash < cost) return Audio8Bit.fail();
+              state.cash -= cost;
               if (!state.ownedGear[slot].includes(nextObj.id)) state.ownedGear[slot].push(nextObj.id);
               state.equipped[eqKey] = nextObj.id; // Auto-equip on upgrade
               if (slot === 'lines') state.lineDurability[nextObj.id] = nextObj.maxDurability;
@@ -1647,7 +1706,7 @@
               renderPanel();
               saveGame();
             });
-            if (state.cash < nextObj.price) btn.disabled = true;
+            if (state.cash < cost) btn.disabled = true;
             act.appendChild(btn);
           } else {
             const btn = makeBtn('MAXED', '', () => {});
@@ -1675,16 +1734,17 @@
 
           const act = document.createElement('div');
           act.className = 'item-actions';
-          const btn = makeBtn(`BUY $${it.price}`, 'primary', () => {
-            if (state.cash < it.price) return Audio8Bit.fail();
-            state.cash -= it.price;
+          const cost = getPrice(it.price);
+          const btn = makeBtn(`BUY $${cost}`, 'primary', () => {
+            if (state.cash < cost) return Audio8Bit.fail();
+            state.cash -= cost;
             state.inventory[it.id] = (state.inventory[it.id] || 0) + it.qtyPerBuy;
             Audio8Bit.coins();
             updateHUD();
             renderPanel();
             saveGame();
           });
-          if (state.cash < it.price) btn.disabled = true;
+          if (state.cash < cost) btn.disabled = true;
           act.appendChild(btn);
 
           row.appendChild(left);
@@ -1692,10 +1752,10 @@
           bodyEl.appendChild(row);
         });
       } else {
-        // Urgent Cabin Damage Repair Rows (Window $350 / Wall $450)
+        // Urgent Cabin Damage Repair Rows (scaled by difficulty)
         const dmgList = [
-          { key: 'windowBroken', name: 'Repair Smashed Window', cost: GAME_DATA.config.windowRepairCost, desc: 'Fixes shattered glass & stops icy cold draft (+8 cold drain/mo).' },
-          { key: 'wallBroken', name: 'Repair Smashed Wall', cost: GAME_DATA.config.wallRepairCost, desc: 'Rebuilds smashed cabin planks & stops icy cold draft (+8 cold drain/mo).' }
+          { key: 'windowBroken', name: 'Repair Smashed Window', cost: getPrice(GAME_DATA.config.windowRepairCost), desc: 'Fixes shattered glass & stops icy cold draft (+8 cold drain/mo).' },
+          { key: 'wallBroken', name: 'Repair Smashed Wall', cost: getPrice(GAME_DATA.config.wallRepairCost), desc: 'Rebuilds smashed cabin planks & stops icy cold draft (+8 cold drain/mo).' }
         ];
         dmgList.forEach((d) => {
           if (!state.cabinDamage || !state.cabinDamage[d.key]) return;
@@ -1744,23 +1804,24 @@
 
           const act = document.createElement('div');
           act.className = 'item-actions';
-          const label = owned ? 'INSTALLED' : locked ? 'LOCKED' : `BUILD $${u.price}`;
+          const cost = getPrice(u.price);
+          const label = owned ? 'INSTALLED' : locked ? 'LOCKED' : `BUILD $${cost}`;
           const btn = makeBtn(label, (owned || locked) ? '' : 'primary', () => {
-            if (locked || state.cash < u.price) return Audio8Bit.fail();
-            state.cash -= u.price;
+            if (locked || state.cash < cost) return Audio8Bit.fail();
+            state.cash -= cost;
             state.upgrades[u.id] = true;
             if (u.id === 'upg_shotgun') {
               state.inventory.item_shotgun_shell = (state.inventory.item_shotgun_shell || 0) + 1;
             }
             Audio8Bit.coins();
             log(u.id === 'upg_shotgun'
-              ? 'Installed Cabin Shotgun (+1 free shell loaded)! Buy extra shells ($130) in Bait & Items.'
+              ? `Installed Cabin Shotgun (+1 free shell loaded)! Buy extra shells ($${getPrice(130)}) in Bait & Items.`
               : `Installed ${u.name} in your cabin!`);
             updateHUD();
             renderPanel();
             saveGame();
           });
-          if (owned || locked || state.cash < u.price) btn.disabled = true;
+          if (owned || locked || state.cash < cost) btn.disabled = true;
           act.appendChild(btn);
 
           row.appendChild(left);
@@ -1992,22 +2053,59 @@
     $('bank-overlay').classList.add('hidden');
   });
 
+  function updateTitleSetupUI() {
+    const diff = getDiffConfig(selectedDifficulty);
+    document.querySelectorAll('.diff-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.diff === selectedDifficulty);
+    });
+    const endlessBtn = $('btn-endless-toggle');
+    if (endlessBtn) {
+      endlessBtn.textContent = selectedEndless ? 'ENDLESS: ON (∞)' : 'ENDLESS: OFF';
+      endlessBtn.classList.toggle('active', selectedEndless);
+    }
+    const descEl = $('diff-desc');
+    if (descEl) {
+      descEl.textContent = diff.desc + (selectedEndless ? ' • Endless Mode active (no 2-year limit).' : '');
+    }
+  }
+
+  document.querySelectorAll('.diff-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      Audio8Bit.click();
+      selectedDifficulty = btn.dataset.diff || 'medium';
+      updateTitleSetupUI();
+    });
+  });
+
+  const endlessToggle = $('btn-endless-toggle');
+  if (endlessToggle) {
+    endlessToggle.addEventListener('click', () => {
+      Audio8Bit.click();
+      selectedEndless = !selectedEndless;
+      updateTitleSetupUI();
+    });
+  }
+  updateTitleSetupUI();
+
   function startNewRun() {
     Audio8Bit.click();
-    state = createFreshState();
+    state = createFreshState(selectedDifficulty, selectedEndless);
     scheduleMonthEvents();
     state.phase = 'cabin';
     saveGame();
     showCabinUI();
-    log('Year 1 JAN (Month 1) — Real-time clock started! Click the Ice Hole to fish.');
+    const diff = getDiffConfig();
+    log(`Year 1 JAN [${diff.label}${state.endlessMode ? ' ENDLESS ∞' : ''}] — Started with $${state.cash}! Click the Ice Hole to fish.`);
   }
 
   $('btn-start').addEventListener('click', startNewRun);
   $('btn-continue').addEventListener('click', () => {
     Audio8Bit.click();
     if (loadGame()) {
+      selectedDifficulty = state.difficulty;
+      selectedEndless = state.endlessMode;
       showCabinUI();
-      log(`Resumed Year ${state.year} Month ${state.month}.`);
+      log(`Resumed Year ${state.year} Month ${state.month} [${getDiffConfig().label}${state.endlessMode ? ' ∞' : ''}].`);
     }
   });
 

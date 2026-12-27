@@ -1,0 +1,11 @@
+.git/
+.github/
+.gitignore
+.assetsignore
+README.md
+GAME_DESIGN.md
+build_mobile_html.bat
+build_mobile_html.ps1
+wrangler.jsonc
+node_modules/
+.wrangler/

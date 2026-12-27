@@ -18,6 +18,7 @@
     <header id="hud-bar" class="pixel-box hidden">
       <div class="hud-group">
         <span id="hud-date" class="hud-tag">Y1 M1</span>
+        <span id="hud-mode" class="hud-badge mode-badge diff-medium">MEDIUM</span>
         <span id="hud-season" class="hud-badge season-fish">FISHING SEASON</span>
         <span id="hud-clock-text" class="hud-clock-txt">00:60</span>
       </div>
@@ -91,11 +92,23 @@
       <!-- TITLE SCREEN -->
       <div id="title-screen" class="pixel-box overlay-screen">
         <h1 class="game-title">DON'T GET FISHED</h1>
-        <p class="game-subtitle">8-BIT ICE CABIN SURVIVAL &bull; 1 MIN = 1 MONTH &bull; SURVIVE 2 YEARS</p>
+        <p class="game-subtitle">8-BIT ICE CABIN SURVIVAL &bull; SURVIVE 2 YEARS OR GO ENDLESS</p>
         <div class="title-rules">
           <div>&bull; <strong>WALL CLOCK &amp; BANK:</strong> Click the wall clock to PAUSE/RESUME time. Click the bank flyer to borrow <strong>$150</strong> (+$15/month interest).</div>
           <div>&bull; <strong>FISHING QTE:</strong> Hold <strong>[W]/[&uarr;]</strong> to reel &amp; guide fish, tap <strong>[SPACE]</strong> in circle! 5 Penalties (misses + side red zones) = fail!</div>
           <div>&bull; <strong>SEASONS:</strong> NOV-FEB = Spot Fake Buyers. MAR-OCT = Hide from Wardens (open Bait Box ONLY for Fish-Man Wardens!).</div>
+        </div>
+        <div id="title-setup" class="setup-box">
+          <div class="setup-row">
+            <span class="setup-label">DIFFICULTY:</span>
+            <div class="diff-row">
+              <button type="button" class="px-btn small diff-btn" data-diff="easy">EASY</button>
+              <button type="button" class="px-btn small diff-btn active" data-diff="medium">MEDIUM</button>
+              <button type="button" class="px-btn small diff-btn" data-diff="hard">HARD</button>
+            </div>
+            <button id="btn-endless-toggle" type="button" class="px-btn small endless-btn">ENDLESS: OFF</button>
+          </div>
+          <div id="diff-desc" class="diff-desc">$60 start &bull; Prices +10% &bull; Giant Fish from Y2 JAN (6.0s reaction).</div>
         </div>
         <div class="title-btns">
           <button id="btn-start" class="px-btn primary">START NEW RUN</button>

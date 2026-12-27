@@ -1,0 +1,4900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#14182e" />
+  <title>Don'tGetFished — 8-Bit Ice Cabin Survival</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+/* Don'tGetFished — Pure 8-Bit Retro Pixel Art Stylesheet (v2) */
+:root {
+  --bg-deep: #14182e;
+  --bg-panel: #1f244b;
+  --bg-dark: #0f1224;
+  --border-light: #e0f0ff;
+  --border-mid: #6b7ba4;
+  --border-dark: #090b16;
+  --ice-blue: #7ec8e3;
+  --ice-white: #f4faff;
+  --warm-amber: #f4a261;
+  --fire-red: #e76f51;
+  --danger-red: #d62828;
+  --ok-green: #52b788;
+  --gold: #ffd166;
+  --text-main: #f4faff;
+  --text-dim: #a8b5d1;
+  --mc-slot-bg: #8b8b8b;
+  --mc-slot-dark: #373737;
+  --mc-slot-light: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  padding: 12px;
+  min-height: 100dvh;
+  background: var(--bg-deep);
+  color: var(--text-main);
+  font-family: 'VT323', monospace;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+#game-shell {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+  transition: max-width 0.15s ease;
+}
+
+#game-shell.fishing-active {
+  max-width: 1280px;
+}
+
+#play-area {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+}
+
+#play-area #stage-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pixel-box {
+  background: var(--bg-panel);
+  border: 4px solid var(--border-light);
+  box-shadow:
+    inset -4px -4px 0 0 var(--border-dark),
+    inset 4px 4px 0 0 var(--border-mid),
+    0 4px 0 0 var(--border-dark);
+}
+
+.pixel-box.danger {
+  background: #3d0c11;
+  border-color: #ff6b6b;
+}
+
+/* HUD BAR */
+#hud-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  gap: 8px;
+}
+
+.hud-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-tag {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 12px;
+  color: var(--gold);
+}
+
+.hud-clock-txt {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  color: var(--ice-blue);
+}
+
+.hud-badge {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  padding: 4px 7px;
+  border: 2px solid var(--border-light);
+  background: var(--bg-dark);
+}
+
+.hud-badge.season-fish {
+  background: #1b4332;
+  color: #b7e4c7;
+  border-color: #52b788;
+}
+
+.hud-badge.season-closed {
+  background: #6a040f;
+  color: #ffccd5;
+  border-color: #ff6b6b;
+}
+
+.hud-badge.mode-badge.diff-easy {
+  background: #1b4332;
+  color: #b7e4c7;
+  border-color: #52b788;
+}
+
+.hud-badge.mode-badge.diff-medium {
+  background: #4a3700;
+  color: #ffd166;
+  border-color: #ffd166;
+}
+
+.hud-badge.mode-badge.diff-hard {
+  background: #5c0a14;
+  color: #ff9999;
+  border-color: #ff4d4d;
+}
+
+.hud-cash {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 13px;
+  color: var(--gold);
+}
+
+.hud-strikes {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  color: #ff9999;
+}
+
+/* METERS */
+.meter-wrap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.meter-label {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  color: var(--text-dim);
+}
+
+.meter-track {
+  width: 78px;
+  height: 14px;
+  background: var(--bg-dark);
+  border: 2px solid var(--border-light);
+  padding: 1px;
+}
+
+.meter-track.wide {
+  width: 100%;
+  height: 16px;
+}
+
+.meter-fill {
+  height: 100%;
+  width: 100%;
+}
+
+.meter-fill.warmth { background: var(--fire-red); }
+.meter-fill.stamina { background: var(--ice-blue); }
+.meter-fill.amber { background: var(--warm-amber); }
+.meter-fill.green { background: var(--ok-green); }
+.meter-fill.red { background: #ff3b3b; }
+
+.meter-val {
+  font-size: 18px;
+  min-width: 36px;
+}
+
+/* MAIN CANVAS STAGE */
+#stage-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--bg-dark);
+  border: 4px solid var(--border-light);
+  box-shadow: 0 4px 0 0 var(--border-dark);
+  overflow: hidden;
+}
+
+#game-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  cursor: pointer;
+}
+
+#buff-strip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.buff-pill {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  background: #1b4332;
+  color: #d8f3dc;
+  border: 2px solid #95d5b2;
+  padding: 3px 6px;
+}
+
+/* RAID BANNER */
+#raid-banner {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  text-align: center;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.raid-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 13px;
+  color: #ffd166;
+}
+
+.raid-sub {
+  font-size: 18px;
+  color: #ffccd5;
+}
+
+.raid-timer {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 18px;
+  color: #ffffff;
+  margin-top: 4px;
+}
+
+/* BUTTONS */
+.px-btn {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  color: var(--text-main);
+  background: #333c6e;
+  border: 3px solid var(--border-light);
+  box-shadow: inset -3px -3px 0 0 #1b2042, inset 3px 3px 0 0 #5663a8;
+  padding: 8px 11px;
+  cursor: pointer;
+}
+
+.px-btn:hover:not(:disabled) { background: #465394; }
+.px-btn:active:not(:disabled) { transform: translateY(2px); }
+.px-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.px-btn.primary {
+  background: #2d6a4f;
+  box-shadow: inset -3px -3px 0 0 #1b4332, inset 3px 3px 0 0 #52b788;
+}
+.px-btn.primary:hover:not(:disabled) { background: #40916c; }
+
+.px-btn.warn {
+  background: #9c4a1a;
+  box-shadow: inset -3px -3px 0 0 #5c280a, inset 3px 3px 0 0 #e07a3d;
+}
+
+.px-btn.ready-catch {
+  background: #2d6a4f;
+  border-color: #ffd166;
+  color: #ffd166;
+}
+
+.px-btn.danger {
+  background: #9b1c1c;
+  box-shadow: inset -3px -3px 0 0 #580c0c, inset 3px 3px 0 0 #e05252;
+}
+
+.px-btn.small { font-size: 9px; padding: 5px 8px; }
+
+/* OVERLAY SCREENS */
+.overlay-screen {
+  position: absolute;
+  inset: 14px;
+  z-index: 30;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.hook-banner {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92%, 520px);
+  padding: 10px 14px;
+  background: #3d0c11;
+  border-color: var(--gold);
+  text-align: center;
+  z-index: 26;
+}
+
+.hook-banner-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 6px;
+}
+
+.game-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 24px;
+  color: var(--ice-blue);
+  text-shadow: 4px 4px 0 var(--border-dark);
+  margin: 0;
+}
+
+.game-subtitle {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  color: var(--gold);
+  margin: 0;
+}
+
+.title-rules {
+  background: var(--bg-dark);
+  border: 3px solid var(--border-mid);
+  padding: 10px 14px;
+  text-align: left;
+  max-width: 700px;
+  line-height: 1.35;
+  font-size: 19px;
+}
+
+.setup-box {
+  background: var(--bg-dark);
+  border: 3px solid var(--border-mid);
+  padding: 8px 12px;
+  width: 100%;
+  max-width: 700px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.setup-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.setup-label {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  color: var(--gold);
+}
+
+.diff-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.diff-btn.active[data-diff="easy"] {
+  background: #2d6a4f;
+  border-color: #95d5b2;
+  color: #d8f3dc;
+}
+
+.diff-btn.active[data-diff="medium"] {
+  background: #8a5a00;
+  border-color: var(--gold);
+  color: #fff3b0;
+}
+
+.diff-btn.active[data-diff="hard"] {
+  background: #9b1c1c;
+  border-color: #ff8585;
+  color: #ffccd5;
+}
+
+.endless-btn.active {
+  background: #5a189a;
+  border-color: #e0aaff;
+  color: #f3e5f5;
+}
+
+.diff-desc {
+  font-size: 18px;
+  color: var(--ice-blue);
+  text-align: center;
+  line-height: 1.25;
+}
+
+.title-btns {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* MODAL CARDS */
+.modal-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(92%, 620px);
+  padding: 10px 12px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 3px solid var(--border-mid);
+  padding-bottom: 6px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 11px;
+  color: var(--gold);
+}
+
+/* SIDE-DOCKED UNDERWATER FISHING PANEL */
+.fishing-window {
+  flex: 0 0 380px;
+  width: 380px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fish-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.fish-alert-bar {
+  background: #6a040f;
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  line-height: 1.4;
+  padding: 5px 6px;
+  text-align: center;
+}
+
+#fishing-canvas {
+  width: 100%;
+  aspect-ratio: 240 / 128;
+  background: #0b1e3b;
+  border: 4px solid var(--border-light);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  display: block;
+  cursor: pointer;
+}
+
+.fish-status {
+  text-align: center;
+  font-size: 18px;
+  color: var(--ice-white);
+  min-height: 24px;
+}
+
+.fish-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fish-bar-row {
+  display: grid;
+  grid-template-columns: 88px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+}
+
+.fish-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.fish-controls.single {
+  grid-template-columns: 1fr;
+}
+
+.px-btn.wide {
+  width: 100%;
+}
+
+/* TOUCH FISHING CONTROLS (SHOWN ON TOUCH / MOBILE / TABLET) */
+.touch-fish-controls {
+  display: none;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.touch-btn {
+  min-height: 50px;
+  font-size: 10px;
+  line-height: 1.3;
+  padding: 10px 8px;
+  touch-action: none;
+  text-align: center;
+}
+
+.touch-btn.is-holding {
+  background: #40916c;
+  border-color: var(--gold);
+  transform: translateY(2px);
+}
+
+@media (pointer: coarse), (max-width: 1024px) {
+  .touch-fish-controls {
+    display: grid;
+  }
+}
+
+/* ENCOUNTER OVERLAY */
+.encounter-card { width: min(94%, 720px); }
+
+.enc-body {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.enc-portrait-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+#portrait-canvas {
+  width: 120px;
+  height: 120px;
+  background: var(--bg-dark);
+  border: 3px solid var(--border-light);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.enc-scan {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  color: var(--gold);
+  background: var(--bg-dark);
+  border: 2px solid var(--border-mid);
+  padding: 4px;
+  text-align: center;
+  width: 100%;
+}
+
+.enc-name {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 12px;
+  color: var(--ice-blue);
+  margin-bottom: 6px;
+}
+
+.enc-speech {
+  background: var(--bg-dark);
+  border: 3px solid var(--border-mid);
+  padding: 10px;
+  font-size: 21px;
+  line-height: 1.25;
+  margin-bottom: 8px;
+}
+
+.enc-clue-row { font-size: 19px; color: var(--gold); margin-bottom: 4px; }
+
+.enc-hint {
+  font-size: 18px;
+  color: #95d5b2;
+  background: #132a1e;
+  border: 2px solid #52b788;
+  padding: 4px 8px;
+}
+
+.enc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  border-top: 3px solid var(--border-mid);
+  padding-top: 8px;
+}
+
+/* BOTTOM DOCK */
+#bottom-dock {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+
+#action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  align-items: center;
+}
+
+#log-box {
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  min-height: 50px;
+  font-size: 20px;
+  color: var(--ice-white);
+}
+
+/* SUB-PANEL MODAL */
+.panel-card {
+  width: min(95%, 780px);
+  max-height: 86vh;
+}
+
+.panel-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.panel-content {
+  overflow-y: auto;
+  max-height: 390px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 4px;
+}
+
+/* 8-BIT ROD DIAGRAM WORKBENCH */
+.wb-layout {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.wb-diagram-wrap {
+  position: relative;
+  background: #2b211a;
+  border: 4px solid #14100d;
+  box-shadow: inset 3px 3px 0 #4a3a2d, inset -3px -3px 0 #1b140f;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+#wb-rod-canvas {
+  width: 100%;
+  max-width: 340px;
+  aspect-ratio: 220 / 150;
+  background: #14182e;
+  border: 3px solid var(--border-mid);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  display: block;
+}
+
+.wb-part-pills {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.wb-pill {
+  background: var(--bg-dark);
+  border: 2px solid var(--border-mid);
+  padding: 5px 7px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.wb-pill:hover {
+  border-color: var(--ice-blue);
+}
+
+.wb-pill.selected {
+  border-color: var(--gold);
+  background: #252c59;
+}
+
+.wb-pill-label {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+  color: var(--gold);
+}
+
+.wb-pill-val {
+  font-size: 16px;
+  color: var(--ice-white);
+  line-height: 1.05;
+}
+
+.item-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.item-icon-canvas {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  background: #14182e;
+  border: 2px solid var(--border-mid);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.tier-tag {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  padding: 2px 4px;
+  margin-left: 4px;
+  border: 1px solid var(--border-light);
+}
+.tier-1 { background: #4a4e69; color: #f2e9e4; }
+.tier-2 { background: #1d4e89; color: #caf0f8; }
+.tier-3 { background: #b5651d; color: #fff3b0; }
+.tier-4 { background: #6a1b9a; color: #f3e5f5; }
+
+/* 8-BIT PIXEL PARCHMENT BANK MODAL */
+.parchment-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(88%, 420px);
+  padding: 16px 18px;
+  z-index: 28;
+  background: #efe0b9;
+  color: #3a2614;
+  border: 4px solid #4a2e16;
+  box-shadow:
+    inset 0 0 0 4px #dfc48a,
+    inset 0 0 0 7px #b58d52,
+    0 0 0 4px #1b120a,
+    8px 8px 0 rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.parchment-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 3px dashed #7a5229;
+  padding-bottom: 8px;
+}
+
+.parchment-emblem {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 12px;
+  color: #5c2c0e;
+  letter-spacing: 1px;
+}
+
+.parchment-subtitle {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  text-align: center;
+  color: #7a4b1e;
+}
+
+.parchment-terms {
+  background: #e5d09e;
+  border: 3px solid #8c6239;
+  padding: 8px 10px;
+  font-size: 20px;
+  line-height: 1.3;
+  color: #2f1d0e;
+}
+
+.parchment-status {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 11px;
+  text-align: center;
+  padding: 8px;
+  background: #f7ecd0;
+  border: 3px solid #5c3a1a;
+  color: #7b1e1e;
+}
+
+.parchment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.parchment-btn {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  padding: 8px 12px;
+  background: #8c5222;
+  color: #fff6dc;
+  border: 3px solid #3a220d;
+  box-shadow: inset -2px -2px 0 #593212, inset 2px 2px 0 #b8783d;
+  cursor: pointer;
+}
+
+.parchment-btn:hover:not(:disabled) {
+  background: #a4632c;
+}
+
+.parchment-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.parchment-btn.small {
+  padding: 4px 8px;
+  font-size: 9px;
+}
+
+.parchment-seal {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  width: 34px;
+  height: 34px;
+  background: #9e1b1b;
+  border: 3px solid #590d0d;
+  color: #ffd166;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.mc-slot {
+  width: 100%;
+  height: 100%;
+  background: var(--mc-slot-bg);
+  border-top: 4px solid var(--mc-slot-dark);
+  border-left: 4px solid var(--mc-slot-dark);
+  border-right: 4px solid var(--mc-slot-light);
+  border-bottom: 4px solid var(--mc-slot-light);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  text-align: center;
+  cursor: pointer;
+  color: #14182e;
+}
+
+.mc-slot:hover {
+  background: #a5a5a5;
+}
+
+.mc-slot.selected {
+  background: #b8c9ff;
+  outline: 3px solid var(--gold);
+}
+
+.mc-slot-type {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+  color: #242424;
+  margin-bottom: 3px;
+}
+
+.mc-slot-name {
+  font-size: 16px;
+  font-weight: bold;
+  line-height: 1.05;
+  color: #0b0e1a;
+}
+
+.mc-slot-sub {
+  font-size: 14px;
+  color: #6a040f;
+}
+
+.wb-rod-connector {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 12px;
+  color: #d4a373;
+  text-align: center;
+}
+
+.wb-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wb-stats-box {
+  background: var(--bg-dark);
+  border: 2px solid var(--border-mid);
+  padding: 8px 10px;
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.wb-stats-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+
+.wb-inventory-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg-dark);
+  border: 2px solid var(--border-mid);
+  padding: 7px 10px;
+}
+
+.item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.item-name {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  color: var(--ice-white);
+}
+
+.item-meta {
+  font-size: 18px;
+  color: var(--text-dim);
+}
+
+.item-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.sum-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 20px;
+  color: var(--gold);
+  margin: 0;
+}
+
+.sum-body {
+  background: var(--bg-dark);
+  border: 3px solid var(--border-mid);
+  padding: 14px 18px;
+  max-width: 600px;
+  width: 100%;
+  font-size: 21px;
+  line-height: 1.4;
+}
+
+/* TABLET LANDSCAPE & COMPACT DESKTOP (<= 1024px) */
+@media (max-width: 1024px) {
+  body {
+    padding: 8px;
+    align-items: flex-start;
+  }
+  .fishing-window {
+    flex: 0 0 320px;
+    width: 320px;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  #hud-bar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .meter-track {
+    width: 64px;
+  }
+}
+
+/* TABLET PORTRAIT & SMALL LAPTOPS (<= 880px) */
+@media (max-width: 880px) {
+  #play-area {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .fishing-window {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+  #fishing-canvas {
+    max-height: 220px;
+    margin: 0 auto;
+  }
+}
+
+/* MOBILE PHONES (<= 720px) */
+@media (max-width: 720px) {
+  body {
+    padding: 6px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    font-size: 18px;
+  }
+  #game-shell {
+    gap: 6px;
+  }
+  .pixel-box {
+    border-width: 3px;
+  }
+  #hud-bar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .hud-group {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .hud-tag {
+    font-size: 10px;
+  }
+  .hud-badge {
+    font-size: 8px;
+    padding: 3px 5px;
+  }
+  .hud-cash {
+    font-size: 11px;
+  }
+  .hud-strikes {
+    font-size: 8px;
+  }
+  .meter-label {
+    font-size: 8px;
+  }
+  .meter-track {
+    width: 54px;
+    height: 12px;
+  }
+  .meter-val {
+    font-size: 16px;
+    min-width: 30px;
+  }
+
+  #bottom-dock {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  #action-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    padding: 6px;
+  }
+  #action-bar .px-btn {
+    padding: 10px 4px;
+    font-size: 8px;
+    min-height: 42px;
+  }
+  #btn-repair {
+    grid-column: 1 / -1;
+  }
+  #log-box {
+    min-height: 40px;
+    padding: 6px 8px;
+    font-size: 17px;
+  }
+
+  /* Fixed full-viewport scrollable overlays centered cleanly on mobile */
+  .overlay-screen,
+  .modal-card,
+  .parchment-card {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: 8px;
+    right: 8px;
+    bottom: auto;
+    transform: none;
+    width: auto;
+    max-width: 540px;
+    margin: 0 auto;
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    z-index: 60;
+    box-shadow:
+      0 0 0 100vmax rgba(6, 8, 18, 0.75),
+      inset -4px -4px 0 0 var(--border-dark),
+      inset 4px 4px 0 0 var(--border-mid),
+      0 4px 0 0 var(--border-dark);
+  }
+  .parchment-card {
+    box-shadow:
+      0 0 0 100vmax rgba(6, 8, 18, 0.75),
+      inset 0 0 0 4px #dfc48a,
+      inset 0 0 0 7px #b58d52,
+      0 0 0 4px #1b120a;
+  }
+  .overlay-screen {
+    justify-content: flex-start;
+    padding: 14px 12px;
+    gap: 10px;
+  }
+  .modal-header {
+    flex-wrap: wrap;
+    font-size: 10px;
+  }
+  .game-title {
+    font-size: 17px;
+  }
+  .game-subtitle {
+    font-size: 8px;
+    line-height: 1.4;
+  }
+  .title-rules {
+    font-size: 17px;
+    padding: 8px 10px;
+  }
+  .setup-box {
+    padding: 8px;
+  }
+  .diff-desc {
+    font-size: 16px;
+  }
+  .panel-content {
+    max-height: 62dvh;
+  }
+  .enc-body {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .enc-speech,
+  .enc-clue-row,
+  .item-info,
+  .item-name,
+  .item-meta {
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+  .enc-actions {
+    justify-content: stretch;
+  }
+  .enc-actions .px-btn {
+    flex: 1 1 auto;
+    min-height: 42px;
+  }
+  .wb-layout {
+    grid-template-columns: 1fr;
+  }
+  #portrait-canvas {
+    width: 96px;
+    height: 96px;
+    margin: 0 auto;
+  }
+  .item-left {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+  .item-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .item-actions {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  /* Compact raid & giant hook banners so they don't cover cabin gear on small screens */
+  #raid-banner,
+  .hook-banner {
+    top: 4px;
+    padding: 5px 8px;
+    width: 94%;
+  }
+  .raid-title {
+    font-size: 9px;
+  }
+  .raid-sub {
+    font-size: 14px;
+  }
+  .raid-timer {
+    font-size: 13px;
+    margin-top: 2px;
+  }
+  .fish-bar-row {
+    grid-template-columns: 70px 1fr 38px;
+    font-size: 8px;
+    gap: 6px;
+  }
+  .fish-status {
+    font-size: 16px;
+    min-height: 20px;
+  }
+  .touch-btn {
+    min-height: 54px;
+    font-size: 9px;
+  }
+}
+
+/* MOBILE LANDSCAPE — RESTORE DUAL-SCREEN SIDE-BY-SIDE VIEW */
+@media (max-height: 520px) and (orientation: landscape) {
+  body {
+    padding: 4px;
+    align-items: flex-start;
+  }
+  #play-area {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .fishing-window {
+    flex: 0 0 43%;
+    width: 43%;
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  #fishing-canvas {
+    max-height: none;
+  }
+  .touch-btn {
+    min-height: 40px;
+    padding: 6px 4px;
+    font-size: 8px;
+  }
+}
+
+</style>
+</head>
+<body>
+  <div id="game-shell">
+    <!-- TOP 8-BIT HUD BAR -->
+    <header id="hud-bar" class="pixel-box hidden">
+      <div class="hud-group">
+        <span id="hud-date" class="hud-tag">Y1 M1</span>
+        <span id="hud-mode" class="hud-badge mode-badge diff-medium">MEDIUM</span>
+        <span id="hud-season" class="hud-badge season-fish">FISHING SEASON</span>
+        <span id="hud-clock-text" class="hud-clock-txt">00:60</span>
+      </div>
+      <div class="hud-group">
+        <div class="meter-wrap" title="Warmth">
+          <span class="meter-label">TEMP</span>
+          <div class="meter-track"><div id="bar-warmth" class="meter-fill warmth"></div></div>
+          <span id="val-warmth" class="meter-val">100%</span>
+        </div>
+        <div class="meter-wrap" title="Stamina">
+          <span class="meter-label">STAM</span>
+          <div class="meter-track"><div id="bar-stamina" class="meter-fill stamina"></div></div>
+          <span id="val-stamina" class="meter-val">100%</span>
+        </div>
+      </div>
+      <div class="hud-group">
+        <span id="hud-cash" class="hud-cash">$60</span>
+        <span id="hud-strikes" class="hud-strikes" title="Warden Strikes">STRIKES: 0/3</span>
+        <button id="btn-sound" class="px-btn small" title="Toggle 8-Bit Audio">SFX: ON</button>
+      </div>
+    </header>
+
+    <!-- PLAY AREA: CABIN STAGE (LEFT) + SIDE FISHING WINDOW (RIGHT, NON-OVERLAPPING) -->
+    <div id="play-area">
+      <!-- MAIN STAGE -->
+      <main id="stage-wrap">
+        <canvas id="game-canvas" width="320" height="180"></canvas>
+
+        <!-- ACTIVE BUFFS STRIP -->
+        <div id="buff-strip" class="hidden"></div>
+
+        <!-- RAID COUNTDOWN BANNER -->
+        <div id="raid-banner" class="pixel-box danger hidden">
+          <div id="raid-banner-text" class="raid-title">! WARDEN APPROACHING !</div>
+          <div id="raid-banner-sub" class="raid-sub">CLICK EXPOSED GEAR &amp; ICE HOLES TO HIDE!</div>
+          <div id="raid-timer" class="raid-timer">3.0s</div>
+        </div>
+
+        <!-- GIANT LEVIATHAN HOOK / CRASH BANNER (FINAL 6 MONTHS) -->
+        <div id="giant-hook-banner" class="pixel-box hook-banner hidden">
+          <div id="hook-banner-title" class="raid-title">! GIANT FISH HOOK IN CABIN !</div>
+          <div id="hook-banner-sub" class="raid-sub">Shoot the giant hook before your cabin gets reeled under the ice!</div>
+          <div class="hook-banner-row">
+            <span id="hook-timer" class="raid-timer">6.0s</span>
+            <button id="btn-shoot-hook" class="px-btn danger">SHOOT! [F]</button>
+          </div>
+        </div>
+
+      <!-- VISITOR / WARDEN INSPECTION OVERLAY -->
+      <div id="encounter-overlay" class="pixel-box modal-card encounter-card hidden">
+        <div class="modal-header">
+          <span id="enc-header">DOORSTEP VISITOR</span>
+          <span id="enc-tag" class="hud-badge">CHECK CLUES</span>
+        </div>
+        <div class="enc-body">
+          <div class="enc-portrait-col">
+            <canvas id="portrait-canvas" width="96" height="96"></canvas>
+            <div id="enc-extra-scan" class="enc-scan hidden"></div>
+            <button id="btn-peephole-scan" class="px-btn small hidden">USE LENS</button>
+          </div>
+          <div class="enc-info-col">
+            <div id="enc-name" class="enc-name">Stranger</div>
+            <div id="enc-speech" class="enc-speech">"..."</div>
+            <div id="enc-clue-row" class="enc-clue-row"></div>
+            <div id="enc-hint" class="enc-hint hidden"></div>
+          </div>
+        </div>
+        <div id="enc-actions" class="enc-actions"></div>
+      </div>
+
+      <!-- TITLE SCREEN -->
+      <div id="title-screen" class="pixel-box overlay-screen">
+        <h1 class="game-title">DON'T GET FISHED</h1>
+        <p class="game-subtitle">8-BIT ICE CABIN SURVIVAL &bull; SURVIVE 2 YEARS OR GO ENDLESS</p>
+        <div class="title-rules">
+          <div>&bull; <strong>WALL CLOCK &amp; BANK:</strong> Click the wall clock to PAUSE/RESUME time. Click the bank flyer to borrow <strong>$150</strong> (+$15/month interest).</div>
+          <div>&bull; <strong>FISHING QTE:</strong> Hold <strong>[W]/[&uarr;]</strong> to reel &amp; guide fish, tap <strong>[SPACE]</strong> in circle! 5 Penalties (misses + side red zones) = fail!</div>
+          <div>&bull; <strong>SEASONS:</strong> NOV-FEB = Spot Fake Buyers. MAR-OCT = Hide from Wardens (open Bait Box ONLY for Fish-Man Wardens!).</div>
+        </div>
+        <div id="title-setup" class="setup-box">
+          <div class="setup-row">
+            <span class="setup-label">DIFFICULTY:</span>
+            <div class="diff-row">
+              <button type="button" class="px-btn small diff-btn" data-diff="easy">EASY</button>
+              <button type="button" class="px-btn small diff-btn active" data-diff="medium">MEDIUM</button>
+              <button type="button" class="px-btn small diff-btn" data-diff="hard">HARD</button>
+            </div>
+            <button id="btn-endless-toggle" type="button" class="px-btn small endless-btn">ENDLESS: OFF</button>
+          </div>
+          <div id="diff-desc" class="diff-desc">$60 start &bull; Prices +10% &bull; Giant Fish from Y2 JAN (6.0s reaction).</div>
+        </div>
+        <div class="title-btns">
+          <button id="btn-start" class="px-btn primary">START NEW RUN</button>
+          <button id="btn-continue" class="px-btn hidden">CONTINUE</button>
+        </div>
+      </div>
+
+      <!-- PIXEL PARCHMENT BANK LOAN MODAL -->
+      <div id="bank-overlay" class="parchment-card hidden">
+        <div class="parchment-header">
+          <span class="parchment-emblem">ICE LAKE BANK</span>
+          <button id="btn-bank-close" class="parchment-btn small">X</button>
+        </div>
+        <div class="parchment-subtitle">OFFICIAL PROMISSORY NOTE</div>
+        <div class="parchment-terms">
+          <div>LOAN PRINCIPAL: <strong>$150</strong></div>
+          <div>MONTHLY INTEREST: <strong>+$15 / MONTH</strong> (while unpaid)</div>
+          <div>COOLDOWN: <strong>ONCE EVERY 8 MONTHS</strong></div>
+        </div>
+        <div id="bank-status" class="parchment-status">CURRENT DEBT: $0</div>
+        <div id="bank-actions" class="parchment-actions"></div>
+        <div class="parchment-seal">SEAL</div>
+      </div>
+
+      <!-- ENDING OVERLAY -->
+      <div id="summary-screen" class="pixel-box overlay-screen hidden">
+        <h2 id="sum-title" class="sum-title">GAME OVER</h2>
+        <div id="sum-body" class="sum-body"></div>
+        <div id="sum-actions" class="title-btns"></div>
+      </div>
+      </main>
+
+      <!-- SIDE-DOCKED UNDERWATER FISHING PANEL (NEVER BLOCKS CABIN VIEW) -->
+      <aside id="fishing-overlay" class="pixel-box fishing-window hidden">
+        <div class="modal-header">
+          <span id="fish-title">ICE HOLE #1</span>
+          <button id="btn-fish-cancel" class="px-btn small danger">PULL UP [ESC]</button>
+        </div>
+        <div class="fish-meta-row">
+          <span id="fish-qte-fails" class="hud-badge season-closed">PENALTY: 0/5</span>
+          <span id="fish-line-dur" class="hud-badge">LINE: 100%</span>
+        </div>
+        <div id="fish-alert-bar" class="fish-alert-bar hidden">! CABIN ALERT — PRESS [ESC] OR PULL UP TO ACT !</div>
+
+        <canvas id="fishing-canvas" width="240" height="128"></canvas>
+
+        <div id="fish-status" class="fish-status">Line drifting underwater... watch for fish!</div>
+
+        <div class="fish-bars">
+          <div class="fish-bar-row">
+            <span>CAPTURE</span>
+            <div class="meter-track wide"><div id="bar-capture" class="meter-fill green"></div></div>
+            <span id="val-capture">0%</span>
+          </div>
+          <div class="fish-bar-row">
+            <span>TENSION</span>
+            <div class="meter-track wide"><div id="bar-tension" class="meter-fill red"></div></div>
+            <span id="val-tension">0%</span>
+          </div>
+        </div>
+
+        <!-- TOUCH CONTROLS FOR MOBILE & TABLET (MULTI-TOUCH READY) -->
+        <div id="touch-fish-controls" class="touch-fish-controls">
+          <button id="btn-touch-reel" class="px-btn primary touch-btn" type="button" disabled>HOLD: REEL UP</button>
+          <button id="btn-touch-qte" class="px-btn warn touch-btn" type="button" disabled>TAP: CAPTURE!</button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- BOTTOM ACTION DOCK & LOG -->
+    <section id="bottom-dock" class="hidden">
+      <div id="action-bar" class="pixel-box">
+        <button id="btn-fish" class="px-btn primary">FISH</button>
+        <button id="btn-rig" class="px-btn">WORKBENCH</button>
+        <button id="btn-shop" class="px-btn">SHOP</button>
+        <button id="btn-cooler" class="px-btn">COOLER</button>
+        <button id="btn-repair" class="px-btn danger hidden">REPAIR</button>
+      </div>
+      <div id="log-box" class="pixel-box">
+        <div id="log-text">Welcome to the ice cabin. Time is ticking — survive 2 years!</div>
+      </div>
+    </section>
+
+    <!-- SUB-PANEL MODAL (5-SLOT WORKBENCH / SHOP / COOLER) -->
+    <div id="panel-modal" class="pixel-box modal-card panel-card hidden">
+      <div class="modal-header">
+        <span id="panel-title">MENU</span>
+        <button id="btn-panel-close" class="px-btn small">CLOSE [ESC]</button>
+      </div>
+      <div id="panel-tabs" class="panel-tabs"></div>
+      <div id="panel-content" class="panel-content"></div>
+    </div>
+  </div>
+
+  <script>
+/**
+ * Don'tGetFished — Modular Game Data Registry (v4)
+ *
+ * 4-Part Fishing Rig (4 Tiers each: LV.1 -> LV.4):
+ *   1. rodBlanks (Rod Blank)    -> QTE Target Circle Radius
+ *   2. reels     (Reel)         -> [W]/[UP] Pull Control & QTE Guidance
+ *   3. lines     (Fishing Line) -> Shrinks Side Red Danger Zones + Durability
+ *   4. hooks     (Hook)         -> Slows Fish Movement Speed + Bite Rate
+ */
+
+const GAME_DATA = {
+  config: {
+    totalYears: 2,          // Survive 2 full years (24 months)
+    monthsPerYear: 12,
+    monthDurationSec: 30,   // Real-time seconds per full clock turn (1 month)
+    startingCash: 60,
+    bankLoanAmount: 150,     // Borrow $150 from the Ice Bank
+    bankMonthlyInterest: 15, // +$15 added to unpaid debt each month
+    bankLoanCooldownMonths: 8, // Can only borrow once every 8 months
+    helperRecruitChance: 0.45, // 45% chance to recruit Fish-Man Helper with Stink Chum Can
+    maxStrikes: 3,
+    maxPenalties: 5,         // 5 penalties (QTE misses + side red-zone hits) = fishing fails
+    closedMonths: [3, 4, 5, 6, 7, 8, 9, 10],
+    fishingMonths: [11, 12, 1, 2],
+    monthNames: [
+      '', 'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
+      'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'
+    ],
+    raidHideSeconds: 3.0,    // Fast 3.0s base hide time (+2.0s with Loose Floorboard = 5.0s)
+    looseFloorboardBonus: 2.0,
+    windowRepairCost: 350,
+    wallRepairCost: 450
+  },
+
+  // =========================================================
+  // 0. DIFFICULTY PRESETS & ENDLESS MODE
+  // =========================================================
+  difficulties: {
+    easy: {
+      id: 'easy',
+      label: 'EASY',
+      startingCash: 100,
+      priceMult: 0.9,
+      giantStartAbsMonth: 19, // Year 2 JUL (last 6 months)
+      giantHookSec: 7.5,
+      giantCrashSec: 7.0,
+      giantTriggerMin: 8,
+      giantTriggerMax: 22,
+      desc: '$100 start • Prices -10% • Giant Fish from Y2 JUL (7.5s reaction).'
+    },
+    medium: {
+      id: 'medium',
+      label: 'MEDIUM',
+      startingCash: 60,
+      priceMult: 1.1,
+      giantStartAbsMonth: 13, // Year 2 JAN (final 12 months)
+      giantHookSec: 6.0,
+      giantCrashSec: 5.5,
+      giantTriggerMin: 6,
+      giantTriggerMax: 21,
+      desc: '$60 start • Prices +10% • Giant Fish from Y2 JAN (6.0s reaction).'
+    },
+    hard: {
+      id: 'hard',
+      label: 'HARD',
+      startingCash: 60,
+      priceMult: 1.3,
+      giantStartAbsMonth: 2, // Year 1 FEB (from month 2!)
+      giantHookSec: 4.2,
+      giantCrashSec: 3.8,
+      giantTriggerMin: 4,
+      giantTriggerMax: 16,
+      desc: '$60 start • Prices +30% • Giant Fish from Y1 FEB (4.2s/3.8s reaction)!'
+    }
+  },
+
+  // =========================================================
+  // 1. FOUR-PART FISHING RIG (4 TIERS EACH, LOWERED PRICES)
+  // =========================================================
+  gear: {
+    rodBlanks: [
+      { id: 'blank_t1', name: 'Pine Blank', tier: 1, category: 'rodBlank', icon: 'rod', price: 0, qteRadius: 13, desc: 'Lv.1 standard QTE circle (13px).' },
+      { id: 'blank_t2', name: 'Fiberglass Blank', tier: 2, category: 'rodBlank', icon: 'rod', price: 55, qteRadius: 17, desc: 'Lv.2 widens QTE circle to 17px.' },
+      { id: 'blank_t3', name: 'Frost Carbon Blank', tier: 3, category: 'rodBlank', icon: 'rod', price: 130, qteRadius: 21, desc: 'Lv.3 widens QTE circle to 21px.' },
+      { id: 'blank_t4', name: 'Abyss Titanium Blank', tier: 4, category: 'rodBlank', icon: 'rod', price: 250, qteRadius: 26, desc: 'Lv.4 huge QTE circle (26px).' }
+    ],
+    reels: [
+      { id: 'reel_t1', name: 'Rusty Spool', tier: 1, category: 'reel', icon: 'reel', price: 0, pullMode: 1, drag: 1.0, desc: 'Lv.1 [W] pulls fish upward to ice hole.' },
+      { id: 'reel_t2', name: 'Brass Pulley', tier: 2, category: 'reel', icon: 'reel', price: 60, pullMode: 2, drag: 1.25, desc: 'Lv.2 [W] steers fish toward QTE circle.' },
+      { id: 'reel_t3', name: 'Cryo Bearing Reel', tier: 3, category: 'reel', icon: 'reel', price: 140, pullMode: 3, drag: 1.5, desc: 'Lv.3 smart QTE guidance + steady control.' },
+      { id: 'reel_t4', name: 'Deep-Winch Reel', tier: 4, category: 'reel', icon: 'reel', price: 270, pullMode: 4, drag: 1.85, desc: 'Lv.4 precision QTE homing & low tension.' }
+    ],
+    lines: [
+      { id: 'line_t1', name: 'Hemp Line', tier: 1, category: 'line', icon: 'line', price: 0, redZoneWidth: 32, loadCap: 1.0, maxDurability: 100, desc: 'Lv.1 wide side red zones (32px).' },
+      { id: 'line_t2', name: 'Clear Mono Line', tier: 2, category: 'line', icon: 'line', price: 50, redZoneWidth: 24, loadCap: 1.25, maxDurability: 100, desc: 'Lv.2 shrinks side red zones to 24px.' },
+      { id: 'line_t3', name: 'Braided Kevlar', tier: 3, category: 'line', icon: 'line', price: 125, redZoneWidth: 17, loadCap: 1.55, maxDurability: 100, desc: 'Lv.3 shrinks side red zones to 17px.' },
+      { id: 'line_t4', name: 'Glacier Silk Line', tier: 4, category: 'line', icon: 'line', price: 240, redZoneWidth: 10, loadCap: 1.9, maxDurability: 100, desc: 'Lv.4 tiny side red zones (10px).' }
+    ],
+    hooks: [
+      { id: 'hook_t1', name: 'Bent Iron Hook', tier: 1, category: 'hook', icon: 'hook', price: 0, fishSpeedMult: 1.0, hookRate: 1.0, fishTier: 2, desc: 'Lv.1 normal fish speed (100%).' },
+      { id: 'hook_t2', name: 'Barbed Steel Hook', tier: 2, category: 'hook', icon: 'hook', price: 55, fishSpeedMult: 0.85, hookRate: 1.25, fishTier: 3, desc: 'Lv.2 slows fish speed by 15%.' },
+      { id: 'hook_t3', name: 'Treble Ice Hook', tier: 3, category: 'hook', icon: 'hook', price: 120, fishSpeedMult: 0.72, hookRate: 1.5, fishTier: 3, desc: 'Lv.3 slows fish speed by 28%.' },
+      { id: 'hook_t4', name: 'Abyssal Fang Hook', tier: 4, category: 'hook', icon: 'hook', price: 230, fishSpeedMult: 0.58, hookRate: 1.85, fishTier: 4, desc: 'Lv.4 slows fish speed by 42% & unlocks Tier 4 legendary fish.' }
+    ]
+  },
+
+  // =========================================================
+  // 2. BAIT & SPECIAL ITEMS (LOWERED PRICES)
+  // =========================================================
+  items: [
+    { id: 'bait_worm', name: 'Frozen Worm', category: 'bait', tier: 1, icon: 'bait', price: 5, qtyPerBuy: 3, lurePower: 1.0, desc: 'Standard bait. Distracts Fish-Man Wardens.' },
+    { id: 'bait_krill', name: 'Red Krill Pack', category: 'bait', tier: 2, icon: 'krill', price: 16, qtyPerBuy: 3, lurePower: 1.5, desc: 'Faster bites & rarer fish. Fish-Men love it.' },
+    { id: 'item_firewood', name: 'Dry Firewood', category: 'supply', tier: 1, icon: 'wood', price: 12, qtyPerBuy: 1, warmthRestore: 35, desc: 'Burn to restore +35% Warmth.' },
+    { id: 'item_chum_bomb', name: 'Stink Chum Can', category: 'special', tier: 2, icon: 'chum', price: 25, qtyPerBuy: 1, antiFishWarden: true, desc: 'Use on Fish-Man Warden/Buyer: 100% turns into $140 fish + 45% recruits Helper!' },
+    { id: 'item_line_kit', name: 'Line Repair Kit', category: 'supply', tier: 1, icon: 'kit', price: 14, qtyPerBuy: 1, repairLine: 100, desc: 'Restores equipped Fishing Line to 100%.' },
+    { id: 'item_shotgun_shell', name: 'Shotgun Shell', category: 'special', tier: 3, icon: 'shell', price: 130, qtyPerBuy: 1, desc: '12-gauge ammo for Cabin Shotgun. Required (1/shot) to blast Giant Hooks or Giant Fish!' }
+  ],
+
+  // =========================================================
+  // 3. CABIN UPGRADES
+  // =========================================================
+  upgrades: [
+    { id: 'upg_fireplace', name: 'Brick Fireplace', tier: 1, icon: 'fireplace', price: 50, desc: 'Unlocks Grilling Fish & cuts cold drain in half.' },
+    { id: 'upg_stash', name: 'Loose Floorboard', tier: 2, icon: 'stash', price: 75, desc: 'Adds +2.0s extra hide time (5.0s total) during Warden raids.' },
+    { id: 'upg_lens', name: 'Brass Peephole', tier: 3, icon: 'lens', price: 85, desc: 'Unlocks body temp scan on visitors & wardens.' },
+    { id: 'upg_hole2', name: 'Ice Hole #2', tier: 2, icon: 'hole', price: 80, desc: 'Extra hole #2. Staff with a Fish-Man Helper to catch 1-3 fish/mo!' },
+    { id: 'upg_hole3', name: 'Ice Hole #3', tier: 3, icon: 'hole', price: 120, requires: 'upg_hole2', desc: 'Extra hole #3. Staff with a 2nd Fish-Man Helper!' },
+    { id: 'upg_hole4', name: 'Ice Hole #4', tier: 4, icon: 'hole', price: 160, requires: 'upg_hole3', desc: 'Extra hole #4. Staff with a 3rd Fish-Man Helper!' },
+    { id: 'upg_license', name: 'Fishing License', tier: 2, icon: 'license', price: 120, desc: 'Extends Fishing Season by +1 month (March becomes Fishing Season!).' },
+    { id: 'upg_license_pro', name: 'Advanced License', tier: 3, icon: 'license_pro', price: 180, requires: 'upg_license', desc: 'Reduces Warden inspection frequency during Closed Season.' },
+    { id: 'upg_shotgun', name: 'Cabin Shotgun', tier: 4, icon: 'shotgun', price: 350, desc: 'Final 6 months defense! Includes 1 shell; buy extra shells ($130) to blast Giant Hooks & Fish!' }
+  ],
+
+  // =========================================================
+  // 4. FISH SPECIES (14 CATCHABLE SPECIES ACROSS TIERS 1-4)
+  // =========================================================
+  fish: [
+    // Tier 1 — Common
+    { id: 'fish_minnow', name: 'Snow Minnow', tier: 1, icon: 'fish', price: 15, difficulty: 0.9, color: '#cdeac0', size: 1, warmth: 18, stamina: 20, buffId: 'quick_hands', buffText: 'Quick Hands: +3s Hide Time vs Wardens' },
+    { id: 'fish_perch', name: 'Ice Perch', tier: 1, icon: 'fish', price: 18, difficulty: 1.0, color: '#52b788', size: 1, warmth: 30, stamina: 25, buffId: null, buffText: '+30% Warmth, +25% Stamina' },
+    { id: 'fish_smelt', name: 'Silver Smelt', tier: 1, icon: 'fish', price: 26, difficulty: 1.15, color: '#a9d6e5', size: 1, warmth: 20, stamina: 20, buffId: 'sharp_eye', buffText: 'Sharp Eye: Hints at 1 clue on next visitor' },
+    { id: 'fish_char', name: 'Arctic Char', tier: 1, icon: 'fish', price: 32, difficulty: 1.2, color: '#ff8fa3', size: 1, warmth: 45, stamina: 25, buffId: null, buffText: 'Warm Fillet: +45% Warmth, +25% Stamina' },
+    // Tier 2 — Mid-Depth
+    { id: 'fish_trout', name: 'Glacier Trout', tier: 2, icon: 'fish', price: 42, difficulty: 1.3, color: '#4cc9f0', size: 2, warmth: 30, stamina: 30, buffId: 'sharp_eye', buffText: 'Sharp Eye: Hints at 1 clue on next visitor' },
+    { id: 'fish_pike', name: 'Frost Pike', tier: 2, icon: 'fish', price: 48, difficulty: 1.35, color: '#4895ef', size: 2, warmth: 35, stamina: 35, buffId: 'iron_grip', buffText: 'Iron Grip: Stronger pull for 1 month' },
+    { id: 'fish_burbot', name: 'Burbot Catfish', tier: 2, icon: 'fish', price: 55, difficulty: 1.4, color: '#8d6e63', size: 2, warmth: 55, stamina: 35, buffId: null, buffText: 'Hearty Stew: +55% Warmth, +35% Stamina' },
+    { id: 'fish_eel', name: 'Shadow Eel', tier: 2, icon: 'fish', price: 65, difficulty: 1.5, color: '#9b5de5', size: 2, warmth: 25, stamina: 30, buffId: 'quick_hands', buffText: 'Quick Hands: +3s Hide Time vs Wardens' },
+    { id: 'fish_walleye', name: 'Crystal Walleye', tier: 2, icon: 'fish', price: 74, difficulty: 1.55, color: '#80ed99', size: 2, warmth: 35, stamina: 40, buffId: 'iron_grip', buffText: 'Iron Grip: Stronger pull for 1 month' },
+    // Tier 3 — Deep Rare (LV.2+ Hook)
+    { id: 'fish_salmon', name: 'Crimson Salmon', tier: 3, icon: 'fish', price: 98, difficulty: 1.65, color: '#e63946', size: 3, warmth: 45, stamina: 45, buffId: 'iron_grip', buffText: 'Rich Fillet: +45% Warmth/Stam + Iron Grip' },
+    { id: 'fish_sturgeon', name: 'Deep Sturgeon', tier: 3, icon: 'fish', price: 120, difficulty: 1.75, color: '#ffd166', size: 3, warmth: 50, stamina: 50, buffId: 'sharp_eye', buffText: 'Big Feast: +50% Warmth/Stam + Sharp Eye' },
+    { id: 'fish_angler', name: 'Lantern Angler', tier: 3, icon: 'fish', price: 135, difficulty: 1.85, color: '#ff9f1c', size: 3, warmth: 40, stamina: 55, buffId: 'quick_hands', buffText: 'Glowing Meal: +40% Warmth, +55% Stam + Quick Hands' },
+    // Tier 4 — Abyssal Legendary (LV.4 Hook Exclusive)
+    { id: 'fish_coelacanth', name: 'Phantom Coelacanth', tier: 4, icon: 'fish', price: 185, difficulty: 2.0, color: '#7209b7', size: 3, warmth: 60, stamina: 60, buffId: 'sharp_eye', buffText: 'Ancient Relic: +60% Warmth/Stam + Sharp Eye' },
+    { id: 'fish_koi', name: 'Golden Ice Koi', tier: 4, icon: 'fish', price: 230, difficulty: 2.15, color: '#ffbe0b', size: 3, warmth: 75, stamina: 75, buffId: 'iron_grip', buffText: 'Mythic Feast: +75% Warmth/Stam + Iron Grip' },
+    // Special Event Catch
+    { id: 'fish_man_catch', name: 'Captive Fish-Man', tier: 99, icon: 'fish', price: 140, difficulty: 1.5, color: '#38b000', size: 3, warmth: 45, stamina: 45, buffId: 'sharp_eye', buffText: 'Transformed Fish-Man! Sell for $140 or grill!' }
+  ],
+
+  // =========================================================
+  // 5. FISHING SEASON BUYERS (NOV - FEB)
+  // =========================================================
+  buyers: {
+    humans: [
+      { name: 'Old Man Erik', speech: '"Cold wind out here! Got any fresh perch? I am making stew for my family tonight."', payment: 'Crisp $ Bills', temp: '36.6 C', tells: [] },
+      { name: 'Trader Clara', speech: '"Afternoon! The town market is short on winter fish. I will pay fair cash for one."', payment: 'Silver Coins & Bills', temp: '36.8 C', tells: [] },
+      { name: 'Chef Bruno', speech: '"My stove is hot and my pan is empty! Sell me your best catch, friend."', payment: 'Market Voucher ($)', temp: '37.0 C', tells: [] }
+    ],
+    impostors: [
+      { name: 'Mr. Finn...man', speech: '"Greetings dry land-mate. I wish to purchase... wet cousin. For my normal air-breathing mouth."', payment: 'Soggy Kelp Stack', temp: '2.1 C', tells: ['gills', 'dripping'] },
+      { name: 'Buyer "Gil"', speech: '"Nice hole in floor. Very wet. Let me inside so I can... inspect your warm feet and buy fish."', payment: '14 Shiny Bottlecaps', temp: '1.8 C', tells: ['side_blink', 'webbed'] },
+      { name: 'Ms. Coral', speech: '"I love walking on two stiff legs! Sell fish now. Also, do you fit down that ice hole?"', payment: 'A Bucket of Bubbles', temp: '3.0 C', tells: ['gills', 'side_blink', 'dripping'] }
+    ]
+  },
+
+  // =========================================================
+  // 6. CLOSED SEASON WARDENS (MAR - OCT)
+  // =========================================================
+  wardens: {
+    humans: [
+      { name: 'Warden Miller', speech: '"Closed season check. Step aside—I am inspecting this cabin for illegal rods or bait."', badge: 'Official Brass Badge #402', temp: '36.7 C', tells: [] },
+      { name: 'Inspector Holt', speech: '"Lake Patrol. Fishing is banned until November. Keep your hands where I can see them."', badge: 'State Wildlife ID Card', temp: '36.5 C', tells: [] }
+    ],
+    fishmen: [
+      { name: 'Warden... Glub?', speech: '"Yes. I am official Ice Law Man. Do you have any delicious—I mean ILLEGAL—worms in a box?"', badge: 'Rusty Fishhook Pinned to Coat', temp: '1.9 C', tells: ['gills', 'dripping'] },
+      { name: 'Officer Scales', speech: '"Open door! Smells like tasty bait inside... I must confiscate it directly into my stomach."', badge: 'Soggy Cardboard Star', temp: '2.4 C', tells: ['side_blink', 'webbed', 'dripping'] }
+    ]
+  }
+};
+
+</script>
+  <script>
+/**
+ * Don'tGetFished — Pure 8-Bit Chiptune SFX Engine (Web Audio API)
+ * Uses square/triangle/noise oscillators only for authentic retro sound.
+ */
+
+const Audio8Bit = (() => {
+  let ctx = null;
+  let enabled = true;
+
+  function ensure() {
+    if (!enabled) return null;
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ctx = new AC();
+    }
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+
+  function tone(freq, dur, type = 'square', vol = 0.08, delay = 0) {
+    const c = ensure();
+    if (!c) return;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, c.currentTime + delay);
+    gain.gain.setValueAtTime(vol, c.currentTime + delay);
+    gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + delay + dur);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(c.currentTime + delay);
+    osc.stop(c.currentTime + delay + dur);
+  }
+
+  return {
+    toggle() {
+      enabled = !enabled;
+      return enabled;
+    },
+    isEnabled() {
+      return enabled;
+    },
+    click() {
+      tone(520, 0.05, 'square', 0.06);
+    },
+    splash() {
+      tone(280, 0.07, 'triangle', 0.09, 0);
+      tone(190, 0.09, 'triangle', 0.08, 0.06);
+    },
+    bite() {
+      tone(660, 0.06, 'square', 0.09, 0);
+      tone(880, 0.09, 'square', 0.09, 0.07);
+    },
+    catchWin() {
+      tone(523, 0.08, 'square', 0.08, 0);
+      tone(659, 0.08, 'square', 0.08, 0.08);
+      tone(784, 0.14, 'square', 0.09, 0.16);
+    },
+    fail() {
+      tone(220, 0.12, 'sawtooth', 0.09, 0);
+      tone(150, 0.22, 'sawtooth', 0.09, 0.12);
+    },
+    knock() {
+      tone(140, 0.06, 'triangle', 0.14, 0);
+      tone(140, 0.06, 'triangle', 0.14, 0.14);
+      tone(140, 0.06, 'triangle', 0.14, 0.28);
+    },
+    siren() {
+      tone(620, 0.16, 'square', 0.08, 0);
+      tone(440, 0.16, 'square', 0.08, 0.18);
+      tone(620, 0.16, 'square', 0.08, 0.36);
+    },
+    hide() {
+      tone(340, 0.05, 'square', 0.07, 0);
+      tone(480, 0.06, 'square', 0.07, 0.05);
+    },
+    coins() {
+      tone(988, 0.06, 'square', 0.07, 0);
+      tone(1319, 0.12, 'square', 0.08, 0.06);
+    },
+    cook() {
+      tone(400, 0.07, 'triangle', 0.08, 0);
+      tone(520, 0.07, 'triangle', 0.08, 0.08);
+      tone(640, 0.1, 'triangle', 0.08, 0.16);
+    },
+    gurgle() {
+      tone(170, 0.09, 'sawtooth', 0.1, 0);
+      tone(125, 0.11, 'sawtooth', 0.1, 0.09);
+      tone(95, 0.25, 'sawtooth', 0.11, 0.2);
+    },
+    shotgun() {
+      tone(150, 0.08, 'sawtooth', 0.16, 0);
+      tone(85, 0.14, 'square', 0.14, 0.04);
+      tone(55, 0.22, 'triangle', 0.15, 0.08);
+    },
+    giantHook() {
+      tone(90, 0.18, 'sawtooth', 0.14, 0);
+      tone(65, 0.28, 'square', 0.13, 0.15);
+      tone(440, 0.12, 'square', 0.1, 0.35);
+    }
+  };
+})();
+
+</script>
+  <script>
+/**
+ * Don'tGetFished — Pure 8-Bit Pixel Art Canvas Renderer (v2)
+ * - Main Cabin Stage: 320 x 180 (includes 1-12 Calendar + Blue Fish / Prohibition Icon + Analog Month Clock)
+ * - Underwater Fishing Window: 240 x 128 (swaying line, swimming fish, hooked struggle)
+ * - Visitor / Warden Portrait: 96 x 96
+ */
+
+const Sprites8Bit = (() => {
+  const flakes = Array.from({ length: 28 }, (_, i) => ({
+    x: (i * 19) % 72,
+    y: (i * 11) % 42,
+    speed: 0.25 + (i % 3) * 0.15
+  }));
+
+  // 3x5 pixel bitmap font for digits 0-9 (used on Wall Calendar)
+  const DIGITS_3X5 = {
+    '0': ['111', '101', '101', '101', '111'],
+    '1': ['010', '110', '010', '010', '111'],
+    '2': ['111', '001', '111', '100', '111'],
+    '3': ['111', '001', '111', '001', '111'],
+    '4': ['101', '101', '111', '001', '001'],
+    '5': ['111', '100', '111', '001', '111'],
+    '6': ['111', '100', '111', '101', '111'],
+    '7': ['111', '001', '010', '010', '010'],
+    '8': ['111', '101', '111', '101', '111'],
+    '9': ['111', '101', '111', '001', '111']
+  };
+
+  const HOTSPOTS = {
+    hole1: { x: 112, y: 118, w: 44, h: 26, label: 'ICE HOLE #1' },
+    hole2: { x: 174, y: 118, w: 40, h: 22, label: 'ICE HOLE #2' },
+    hole3: { x: 112, y: 150, w: 40, h: 22, label: 'ICE HOLE #3' },
+    hole4: { x: 174, y: 150, w: 40, h: 22, label: 'ICE HOLE #4' },
+    fireplace: { x: 24, y: 58, w: 42, h: 48, label: 'FIREPLACE' },
+    rodRack: { x: 86, y: 54, w: 26, h: 42, label: 'WORKBENCH' },
+    baitBox: { x: 234, y: 118, w: 28, h: 20, label: 'BAIT BOX' },
+    bucket: { x: 74, y: 122, w: 22, h: 22, label: 'FISH BUCKET' },
+    door: { x: 272, y: 48, w: 34, h: 64, label: 'CABIN DOOR' },
+    clock: { x: 237, y: 22, w: 28, h: 28, label: 'WALL CLOCK' },
+    bankFlyer: { x: 204, y: 60, w: 26, h: 32, label: 'BANK FLYER' },
+    window: { x: 122, y: 22, w: 72, h: 44, label: 'WINDOW' },
+    brokenWall: { x: 14, y: 12, w: 62, h: 38, label: 'CABIN WALL' },
+    giantHook: { x: 122, y: 20, w: 72, h: 84, label: 'GIANT THREAT' }
+  };
+
+  function px(ctx, x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
+  }
+
+  function drawPixelNumber(ctx, numStr, cx, y, scale, color) {
+    const charW = 3 * scale;
+    const gap = scale;
+    const totalW = numStr.length * charW + (numStr.length - 1) * gap;
+    let startX = Math.floor(cx - totalW / 2);
+    for (const ch of numStr) {
+      const grid = DIGITS_3X5[ch];
+      if (!grid) continue;
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 3; c++) {
+          if (grid[r][c] === '1') {
+            px(ctx, startX + c * scale, y + r * scale, scale, scale, color);
+          }
+        }
+      }
+      startX += charW + gap;
+    }
+  }
+
+  function drawBlueFishIcon(ctx, x, y) {
+    // 11x7 pixel blue fish
+    px(ctx, x + 2, y + 1, 6, 5, '#2b8cff');
+    px(ctx, x + 3, y + 0, 4, 1, '#56b4ff');
+    px(ctx, x + 3, y + 6, 4, 1, '#1c5db3');
+    px(ctx, x + 8, y + 2, 2, 3, '#2b8cff'); // snout
+    px(ctx, x + 7, y + 2, 1, 1, '#ffffff'); // eye
+    // Tail
+    px(ctx, x + 0, y + 1, 2, 2, '#1c5db3');
+    px(ctx, x + 0, y + 4, 2, 2, '#1c5db3');
+  }
+
+  function drawCalendarAndClock(ctx, state) {
+    // --- WALL CALENDAR (x: 204, y: 18, w: 30, h: 36) ---
+    const calX = 204, calY = 18, calW = 30, calH = 36;
+    const closed = state.isClosedSeason();
+    px(ctx, calX - 1, calY - 1, calW + 2, calH + 2, '#1b1b2f');
+    px(ctx, calX, calY, calW, calH, '#f4faff');
+    // Top binding bar
+    px(ctx, calX, calY, calW, 7, closed ? '#d62828' : '#2d6a4f');
+    px(ctx, calX + 6, calY + 2, 3, 3, '#ffd166');
+    px(ctx, calX + calW - 9, calY + 2, 3, 3, '#ffd166');
+
+    // Month Number (1 - 12)
+    drawPixelNumber(ctx, String(state.month), calX + calW / 2, calY + 10, 2, '#14182e');
+
+    // Season Icon below number: Blue Fish OR Red Prohibition Symbol with Blue Fish inside
+    const fx = calX + 10;
+    const fy = calY + 24;
+    drawBlueFishIcon(ctx, fx, fy);
+
+    if (closed) {
+      // Red prohibition ring + diagonal slash around the blue fish
+      const cx = calX + 15;
+      const cy = calY + 27;
+      const r = 7;
+      for (let a = 0; a < 360; a += 18) {
+        const rad = (a * Math.PI) / 180;
+        px(ctx, cx + Math.cos(rad) * r, cy + Math.sin(rad) * r, 2, 2, '#d62828');
+      }
+      // Diagonal slash
+      for (let i = -5; i <= 5; i++) {
+        px(ctx, cx + i, cy + i, 2, 2, '#d62828');
+      }
+    }
+
+    // --- ANALOG MONTH CLOCK NEXT TO CALENDAR (cx: 251, cy: 36, r: 12) ---
+    const clkX = 251, clkY = 36, r = 12;
+    const rimCol = state.timePaused ? '#ffd166' : '#2b190e';
+    const faceCol = state.timePaused ? '#fff3d1' : '#e8f1f5';
+    // Outer wooden clock frame (gold rim when paused)
+    for (let dy = -r - 2; dy <= r + 2; dy++) {
+      for (let dx = -r - 2; dx <= r + 2; dx++) {
+        const d2 = dx * dx + dy * dy;
+        if (d2 <= (r + 2) * (r + 2) && d2 > r * r) {
+          px(ctx, clkX + dx, clkY + dy, 1, 1, rimCol);
+        } else if (d2 <= r * r) {
+          px(ctx, clkX + dx, clkY + dy, 1, 1, faceCol);
+        }
+      }
+    }
+    // 12, 3, 6, 9 hour ticks
+    px(ctx, clkX, clkY - r + 2, 1, 2, '#14182e');
+    px(ctx, clkX + r - 3, clkY, 2, 1, '#14182e');
+    px(ctx, clkX, clkY + r - 3, 1, 2, '#14182e');
+    px(ctx, clkX - r + 2, clkY, 2, 1, '#14182e');
+
+    if (state.timePaused) {
+      // Crisp 8-bit PAUSE bars on clock face
+      px(ctx, clkX - 4, clkY - 5, 3, 10, '#d62828');
+      px(ctx, clkX + 2, clkY - 5, 3, 10, '#d62828');
+    } else {
+      // Progress hand: 1 full 360-degree turn = 1 Month
+      const frac = Math.min(1, state.monthElapsed / GAME_DATA.config.monthDurationSec);
+      const angle = frac * Math.PI * 2 - Math.PI / 2;
+      for (let len = 1; len <= r - 3; len++) {
+        const hx = clkX + Math.cos(angle) * len;
+        const hy = clkY + Math.sin(angle) * len;
+        px(ctx, hx, hy, 2, 2, closed ? '#d62828' : '#1d3557');
+      }
+      px(ctx, clkX, clkY, 2, 2, '#ffd166');
+    }
+  }
+
+  function drawBankFlyer(ctx, state) {
+    // Pinned parchment bank flyer on cabin wall (below calendar)
+    const b = HOTSPOTS.bankFlyer;
+    px(ctx, b.x - 1, b.y - 1, b.w + 2, b.h + 2, '#2b190e');
+    px(ctx, b.x, b.y, b.w, b.h, '#efe0b9');
+    px(ctx, b.x + 1, b.y + 1, b.w - 2, b.h - 2, '#dfc48a');
+    // Red thumbtack pin
+    px(ctx, b.x + 11, b.y + 1, 4, 3, '#d62828');
+    // Pixel Bank Building Icon (triangular roof, 3 columns, base)
+    px(ctx, b.x + 11, b.y + 7, 4, 2, '#4a2e16');
+    px(ctx, b.x + 8, b.y + 9, 10, 2, '#4a2e16');
+    px(ctx, b.x + 5, b.y + 11, 16, 2, '#4a2e16');
+    // 3 Pillars
+    px(ctx, b.x + 7, b.y + 13, 2, 7, '#5c3a1a');
+    px(ctx, b.x + 12, b.y + 13, 2, 7, '#5c3a1a');
+    px(ctx, b.x + 17, b.y + 13, 2, 7, '#5c3a1a');
+    // Steps base
+    px(ctx, b.x + 5, b.y + 20, 16, 2, '#4a2e16');
+    px(ctx, b.x + 4, b.y + 22, 18, 2, '#4a2e16');
+    // Gold $ accent bar at bottom (or red dot if loan active)
+    px(ctx, b.x + 7, b.y + 26, 12, 2, state.bankLoan > 0 ? '#d62828' : '#b58d52');
+  }
+
+  function drawCabin(ctx, state, tick) {
+    // 1. Back Wall (Warm 8-bit wood planks)
+    px(ctx, 0, 0, 320, 108, '#4a2e1b');
+    for (let y = 0; y < 108; y += 12) {
+      px(ctx, 0, y, 320, 2, '#352012');
+      px(ctx, 0, y + 2, 320, 1, '#5e3b23');
+    }
+
+    // 2. Wooden Floorboards over Ice
+    px(ctx, 0, 108, 320, 72, '#6b4226');
+    for (let y = 108; y < 180; y += 10) px(ctx, 0, y, 320, 2, '#472a17');
+    for (let x = 0; x < 320; x += 40) px(ctx, x, 108, 2, 72, '#472a17');
+
+    // 3. Window showing snowy frozen lake
+    const winX = 122, winY = 22, winW = 72, winH = 44;
+    const raidActive = state.phase === 'raid_hide' || state.activeCabinEvent === 'raid_hide';
+    const hookActive = state.phase === 'giant_hook' || state.activeCabinEvent === 'giant_hook';
+    const crashActive = state.phase === 'giant_crash' || state.activeCabinEvent === 'giant_crash';
+    const dmg = state.cabinDamage || {};
+
+    px(ctx, winX - 3, winY - 3, winW + 6, winH + 6, '#2b190e');
+    let skyColor = state.isClosedSeason() ? '#23395d' : '#121c38';
+    if (raidActive) {
+      skyColor = (Math.floor(tick / 8) % 2 === 0) ? '#8d1424' : '#1b3b7a';
+    }
+    px(ctx, winX, winY, winW, winH, skyColor);
+    px(ctx, winX, winY + 28, winW, 16, '#a9d6e5');
+    px(ctx, winX, winY + 34, winW, 10, '#d8f3ff');
+    // Final 6 months (Y2 JUL-DEC): Massive Giant Leviathan Fish gliding outside window!
+    if (state.year >= 2 && state.month >= 7) {
+      const lx = winX - 36 + ((tick * 0.45) % (winW + 76));
+      const ly = winY + 12 + Math.sin(tick * 0.04) * 3;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(winX, winY, winW, winH);
+      ctx.clip();
+      px(ctx, lx, ly + 4, 34, 14, '#0d1b2a');
+      px(ctx, lx + 4, ly + 1, 24, 20, '#0d1b2a');
+      px(ctx, lx - 10, ly + 3, 12, 16, '#142438'); // giant tail
+      px(ctx, lx + 26, ly + 7, 4, 4, '#ff4d4d');   // glowing leviathan eye
+      ctx.restore();
+    }
+    flakes.forEach((f) => {
+      f.y = (f.y + f.speed) % winH;
+      px(ctx, winX + f.x, winY + f.y, 2, 2, '#ffffff');
+    });
+    px(ctx, winX + winW / 2 - 1, winY, 3, winH, '#2b190e');
+    px(ctx, winX, winY + winH / 2 - 1, winW, 3, '#2b190e');
+
+    // Shattered Window Glass Damage (Y2 Leviathan breach)
+    if (dmg.windowBroken) {
+      px(ctx, winX + 8, winY + 6, 56, 32, '#0a1226');
+      // Jagged glass shards around frame
+      px(ctx, winX + 4, winY + 4, 8, 5, '#caf0f8');
+      px(ctx, winX + 58, winY + 5, 10, 6, '#caf0f8');
+      px(ctx, winX + 6, winY + 34, 12, 6, '#90e0ef');
+      px(ctx, winX + 52, winY + 33, 14, 7, '#caf0f8');
+      // Icy draft streaks blowing into cabin
+      const drift = (tick * 2) % 24;
+      px(ctx, winX + 18 + drift * 0.4, winY + 18 + drift * 0.5, 8, 2, '#d8f3ff');
+      px(ctx, winX + 34 + drift * 0.3, winY + 14 + drift * 0.6, 6, 2, '#90e0ef');
+    }
+
+    // Smashed Wooden Wall Damage (left-upper wall breach)
+    if (dmg.wallBroken) {
+      const bw = HOTSPOTS.brokenWall;
+      px(ctx, bw.x + 6, bw.y + 4, 46, 26, '#0d162b');
+      px(ctx, bw.x + 2, bw.y + 8, 54, 18, '#0d162b');
+      // Splintered wood plank edges
+      px(ctx, bw.x + 2, bw.y + 4, 8, 4, '#7f5539');
+      px(ctx, bw.x + 48, bw.y + 6, 10, 4, '#7f5539');
+      px(ctx, bw.x + 4, bw.y + 26, 12, 4, '#5e3b23');
+      px(ctx, bw.x + 42, bw.y + 24, 12, 4, '#7f5539');
+      // Snow drifting through wall hole
+      px(ctx, bw.x + 14 + (tick % 24), bw.y + 10 + (tick % 14), 2, 2, '#ffffff');
+      px(ctx, bw.x + 28 + ((tick + 9) % 18), bw.y + 8 + ((tick + 5) % 16), 2, 2, '#caf0f8');
+    }
+
+    // 4. Calendar, Analog Month Clock & Wall Bank Flyer
+    drawCalendarAndClock(ctx, state);
+    drawBankFlyer(ctx, state);
+
+    // Wall-mounted Cabin Shotgun if owned
+    if (state.upgrades.upg_shotgun) {
+      px(ctx, 28, 36, 36, 4, '#495057'); // barrel
+      px(ctx, 28, 40, 26, 2, '#6c757d');
+      px(ctx, 56, 38, 12, 6, '#7f4f24'); // wood stock
+      px(ctx, 44, 40, 8, 3, '#9c6644');  // pump grip
+    }
+
+    // 5. Cabin Door (Right)
+    const d = HOTSPOTS.door;
+    px(ctx, d.x - 2, d.y - 2, d.w + 4, d.h + 2, '#24140b');
+    px(ctx, d.x, d.y, d.w, d.h, '#5c3820');
+    px(ctx, d.x + 4, d.y + 4, d.w - 8, 22, '#4a2c18');
+    px(ctx, d.x + 4, d.y + 32, d.w - 8, 26, '#4a2c18');
+    if (state.upgrades.upg_lens) {
+      px(ctx, d.x + 15, d.y + 14, 5, 5, '#ffd166');
+      px(ctx, d.x + 16, d.y + 15, 3, 3, '#7ec8e3');
+    }
+    px(ctx, d.x + 5, d.y + 30, 4, 4, '#ffd166');
+
+    // 6. Fireplace (Left)
+    const fp = HOTSPOTS.fireplace;
+    if (state.upgrades.upg_fireplace) {
+      px(ctx, fp.x, fp.y, fp.w, fp.h, '#6c757d');
+      px(ctx, fp.x + 2, fp.y + 2, fp.w - 4, 6, '#495057');
+      px(ctx, fp.x + 8, fp.y + 20, fp.w - 16, 28, '#1a1a2e');
+      const fH = 12 + (Math.floor(tick / 6) % 5);
+      px(ctx, fp.x + 12, fp.y + 46 - fH, 18, fH, '#e76f51');
+      px(ctx, fp.x + 15, fp.y + 46 - (fH - 4), 12, fH - 4, '#f4a261');
+      px(ctx, fp.x + 18, fp.y + 46 - (fH - 7), 6, Math.max(3, fH - 7), '#ffd166');
+    } else {
+      px(ctx, fp.x + 4, fp.y + 34, 34, 14, '#3d2516');
+    }
+
+    // 7. Ice Holes #1 - #4 + Tamed Fish-Man Helpers
+    drawIceHole(ctx, HOTSPOTS.hole1, state.hiddenItems.hole1, tick, raidActive);
+    const extraHoles = [
+      { key: 'hole2', upg: 'upg_hole2' },
+      { key: 'hole3', upg: 'upg_hole3' },
+      { key: 'hole4', upg: 'upg_hole4' }
+    ];
+    let helpersPlaced = 0;
+    extraHoles.forEach(({ key, upg }) => {
+      if (!state.upgrades[upg]) return;
+      const box = HOTSPOTS[key];
+      drawIceHole(ctx, box, state.hiddenItems[key], tick, raidActive);
+      if (helpersPlaced < (state.fishHelpers || 0)) {
+        helpersPlaced++;
+        if (!state.hiddenItems[key]) {
+          // Cute 8-bit Tamed Fish-Man Helper fishing at this extra hole
+          const hx = box.x + box.w - 6;
+          const hy = box.y - 12 + (Math.floor(tick / 18) % 2);
+          px(ctx, hx, hy, 8, 8, '#52b788');
+          px(ctx, hx + 1, hy + 2, 2, 2, '#ffd166');
+          px(ctx, hx - 1, hy + 8, 10, 8, '#2d6a4f');
+          px(ctx, hx - 8, hy + 10, 9, 2, '#d4a373');
+        }
+      }
+    });
+
+    // Idle Fish-Man Helpers sitting on the left cabin floor waiting for extra ice holes!
+    const idleHelpers = Math.min(4, Math.max(0, (state.fishHelpers || 0) - helpersPlaced));
+    for (let i = 0; i < idleHelpers; i++) {
+      const sx = 14 + i * 16;
+      const sy = 146 + (Math.floor((tick + i * 9) / 26) % 2);
+      // Sitting Fish-Man Helper (tucked legs, no fishing rod yet)
+      px(ctx, sx, sy, 8, 7, '#52b788');          // head
+      px(ctx, sx + 5, sy + 2, 2, 2, '#ffd166');  // eye
+      px(ctx, sx - 1, sy + 7, 10, 7, '#2d6a4f'); // seated body
+      px(ctx, sx + 5, sy + 12, 6, 3, '#1b4332'); // legs stretched out sitting
+    }
+
+    // 8. Exposed Gear
+    drawHideableProp(ctx, HOTSPOTS.rodRack, state.hiddenItems.rodRack, raidActive, () => {
+      px(ctx, 90, 56, 4, 38, '#d4a373');
+      px(ctx, 98, 58, 4, 36, '#7ec8e3');
+      px(ctx, 88, 70, 18, 3, '#2b190e');
+    });
+
+    drawHideableProp(ctx, HOTSPOTS.bucket, state.hiddenItems.bucket, raidActive, () => {
+      px(ctx, 76, 126, 18, 16, '#8d99ae');
+      px(ctx, 78, 128, 14, 12, '#6c757d');
+      if (state.cooler.length > 0) {
+        px(ctx, 80, 122, 6, 6, '#7ec8e3');
+        px(ctx, 86, 124, 5, 5, '#b7e4c7');
+      }
+    });
+
+    drawHideableProp(ctx, HOTSPOTS.baitBox, state.hiddenItems.baitBox, raidActive, () => {
+      px(ctx, 236, 122, 24, 14, '#9c4a1a');
+      px(ctx, 234, 120, 28, 4, '#c7692b');
+      px(ctx, 244, 126, 6, 4, '#ffd166');
+    });
+
+    // 9. Player Character
+    drawPlayer(ctx, 148, 82, tick);
+
+    // 10. GIANT LEVIATHAN STEEL HOOK inside cabin during final-6-months attack!
+    if (hookActive) {
+      const sway = Math.round(Math.sin(tick * 0.14) * 5);
+      const hx = 152 + sway;
+      for (let y = 0; y < 56; y += 6) {
+        px(ctx, hx - 2, y, 5, 5, y % 12 === 0 ? '#adb5bd' : '#6c757d');
+      }
+      px(ctx, hx - 3, 52, 7, 36, '#ced4da');
+      px(ctx, hx - 22, 82, 26, 7, '#adb5bd');
+      px(ctx, hx - 24, 66, 7, 22, '#ced4da');
+      px(ctx, hx - 28, 64, 11, 6, '#ff4d4d');
+      drawAlertBox(ctx, HOTSPOTS.giantHook, tick);
+    }
+
+    // 11. GIANT LEVIATHAN FISH CRASHING THROUGH WINDOW/WALL!
+    if (crashActive) {
+      const lunge = Math.round(Math.sin(tick * 0.25) * 4);
+      const fx = 122 + lunge;
+      const fy = 26;
+      px(ctx, fx, fy + 6, 68, 36, '#102542');       // massive dark fish head
+      px(ctx, fx + 6, fy, 56, 48, '#1b3b6f');       // upper/lower jaw bulk
+      px(ctx, fx + 12, fy + 10, 10, 10, '#ff2a2a'); // glowing red eye
+      px(ctx, fx + 15, fy + 13, 4, 4, '#ffd166');   // pupil
+      // Open mouth & jagged white fangs
+      px(ctx, fx + 14, fy + 28, 44, 14, '#3d0c11');
+      for (let tx = 0; tx < 40; tx += 8) {
+        px(ctx, fx + 16 + tx, fy + 28, 4, 5, '#f4faff');
+        px(ctx, fx + 18 + tx, fy + 37, 4, 5, '#f4faff');
+      }
+      drawAlertBox(ctx, HOTSPOTS.giantHook, tick);
+    }
+  }
+
+  function drawIceHole(ctx, box, isHidden, tick, isRaid) {
+    if (isHidden) {
+      px(ctx, box.x - 2, box.y - 2, box.w + 4, box.h + 4, '#8b2635');
+      px(ctx, box.x + 2, box.y + 2, box.w - 4, box.h - 4, '#b54454');
+      px(ctx, box.x + 6, box.y + 6, box.w - 12, box.h - 12, '#ffd166');
+      return;
+    }
+    px(ctx, box.x - 2, box.y - 2, box.w + 4, box.h + 4, '#d8f3ff');
+    px(ctx, box.x + 2, box.y + 2, box.w - 4, box.h - 4, '#1d3557');
+    px(ctx, box.x + 5, box.y + 5, box.w - 10, box.h - 10, '#112240');
+    const rx = box.x + 8 + (Math.floor(tick / 14) % 10);
+    px(ctx, rx, box.y + 10, 8, 2, '#7ec8e3');
+    if (isRaid) drawAlertBox(ctx, box, tick);
+  }
+
+  function drawHideableProp(ctx, box, isHidden, isRaid, drawFn) {
+    if (isHidden) return;
+    drawFn();
+    if (isRaid) drawAlertBox(ctx, box, 0);
+  }
+
+  function drawAlertBox(ctx, box, tick) {
+    ctx.strokeStyle = (Math.floor(tick / 6) % 2 === 0) ? '#ffd166' : '#ff4d4d';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(box.x - 2, box.y - 2, box.w + 4, box.h + 4);
+  }
+
+  function drawPlayer(ctx, x, y, tick) {
+    const bob = (Math.floor(tick / 20) % 2);
+    px(ctx, x + 2, y + 26, 5, 4, '#1b1b2f');
+    px(ctx, x + 9, y + 26, 5, 4, '#1b1b2f');
+    px(ctx, x + 1, y + 12 + bob, 14, 14, '#2d6a4f');
+    px(ctx, x + 6, y + 12 + bob, 4, 14, '#40916c');
+    px(ctx, x + 3, y + 4 + bob, 10, 8, '#f1c27d');
+    px(ctx, x + 5, y + 7 + bob, 2, 2, '#14182e');
+    px(ctx, x + 9, y + 7 + bob, 2, 2, '#14182e');
+    px(ctx, x + 2, y + bob, 12, 5, '#d62828');
+    px(ctx, x + 6, y - 2 + bob, 4, 2, '#f4faff');
+  }
+
+  // =========================================================
+  // UNDERWATER FISHING WINDOW (240 x 128)
+  // =========================================================
+  function drawFishingWindow(ctx, state, tick) {
+    const f = state.fishing;
+
+    // 1. Stepped 8-bit underwater layers
+    px(ctx, 0, 0, 240, 12, '#d8f3ff');   // Ice sheet above
+    px(ctx, 100, 0, 40, 12, '#2c6e91'); // Hole opening
+    px(ctx, 0, 12, 240, 28, '#16426b');
+    px(ctx, 0, 40, 240, 32, '#103152');
+    px(ctx, 0, 72, 240, 30, '#0b223b');
+    px(ctx, 0, 102, 240, 26, '#071729');
+
+    // Sea floor rocks
+    px(ctx, 0, 120, 240, 8, '#1b263b');
+    px(ctx, 18, 116, 26, 6, '#2b3a55');
+    px(ctx, 168, 114, 34, 8, '#2b3a55');
+
+    // Rising ambient bubbles
+    for (let i = 0; i < 6; i++) {
+      const bx = (i * 41 + 16) % 228;
+      const by = 122 - ((tick + i * 23) % 108);
+      px(ctx, bx, by, 2, 2, '#7ec8e3');
+    }
+
+    const isFishing = state.phase === 'fishing';
+
+    // 2. Top ice-shelf boundary line
+    if (isFishing && f.stage === 'hooked') {
+      for (let x = 20; x < 220; x += 10) {
+        px(ctx, x, 32, 5, 1, '#5c8ab5');
+      }
+    }
+
+    // 3. Background swimming fish
+    if (f.swimmers) {
+      f.swimmers.forEach((s) => {
+        drawSwimFish(ctx, s.x, s.y, s.dir, s.color, s.size);
+      });
+    }
+
+    // When idle (not fishing), keep the underwater ice hole alive without dropping the hook/line!
+    if (!isFishing) {
+      const ripple = Math.floor(tick / 16) % 8;
+      px(ctx, 108 + ripple, 12, 16, 2, '#7ec8e3');
+      return;
+    }
+
+    // 4. QTE Target Zone Circle (⊙) inside Available Area
+    if (f.stage === 'hooked' && f.zone) {
+      const z = f.zone;
+      const inZone = f.inZone;
+      const ringColor = inZone
+        ? (Math.floor(tick / 4) % 2 === 0 ? '#52b788' : '#ffd166')
+        : '#f4faff';
+      const fillTint = inZone ? 'rgba(82, 183, 136, 0.25)' : 'rgba(224, 240, 255, 0.08)';
+
+      // Subtle pixel fill inside target zone
+      ctx.fillStyle = fillTint;
+      ctx.fillRect(Math.floor(z.x - z.r + 3), Math.floor(z.y - z.r + 3), Math.floor((z.r - 3) * 2), Math.floor((z.r - 3) * 2));
+
+      // Crisp 8-bit pixelated circle ring
+      const segs = 28;
+      for (let i = 0; i < segs; i++) {
+        const ang = (i / segs) * Math.PI * 2;
+        px(ctx, z.x + Math.cos(ang) * z.r, z.y + Math.sin(ang) * z.r, 2, 2, ringColor);
+      }
+      // Center dot (⊙)
+      px(ctx, z.x - 1, z.y - 1, 3, 3, inZone ? '#ffd166' : '#7ec8e3');
+    }
+
+    // 5. Swaying fishing line from top ice hole to hook/fish
+    const topX = 120;
+    const topY = 0;
+    const hookX = f.hookX;
+    const hookY = f.hookY;
+
+    const steps = 22;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const curve = f.isPulling ? 0 : Math.sin(t * Math.PI) * f.lineSway * (f.stage === 'hooked' ? 0.25 : 1);
+      const lx = topX + (hookX - topX) * t + curve;
+      const ly = topY + (hookY - topY) * t;
+      const lineColor = f.tension >= 70 ? '#ff3b3b' : (f.isPulling ? '#ffd166' : '#e0f0ff');
+      px(ctx, lx, ly, 2, 2, lineColor);
+    }
+
+    // Hook & Bait at end of line
+    px(ctx, hookX - 1, hookY, 2, 6, '#d8f3ff');
+    px(ctx, hookX - 4, hookY + 5, 5, 2, '#d8f3ff');
+    px(ctx, hookX - 5, hookY + 3, 2, 3, '#d8f3ff');
+    if (f.stage === 'wait' && f.hasBait) {
+      px(ctx, hookX - 3, hookY + 3, 4, 3, '#f28482');
+    }
+
+    // 6. Dynamic Left & Right Red Danger Zones (shrunk by Fishing Line upgrades) + Hooked Fish
+    if (f.stage === 'hooked' && f.targetFish) {
+      const redW = f.redZoneWidth || 32;
+      const nearLeft = hookX <= redW + 8;
+      const nearRight = hookX >= 240 - redW - 8;
+      const blink = Math.floor(tick / 5) % 2 === 0;
+
+      // Left red zone strip
+      ctx.fillStyle = nearLeft && blink ? 'rgba(255, 59, 59, 0.45)' : 'rgba(214, 40, 40, 0.22)';
+      ctx.fillRect(0, 20, redW, 108);
+      for (let y = 22; y < 126; y += 10) {
+        px(ctx, redW - 1, y, 2, 5, nearLeft ? '#ff3b3b' : '#b83232');
+      }
+
+      // Right red zone strip
+      ctx.fillStyle = nearRight && blink ? 'rgba(255, 59, 59, 0.45)' : 'rgba(214, 40, 40, 0.22)';
+      ctx.fillRect(240 - redW, 20, redW, 108);
+      for (let y = 22; y < 126; y += 10) {
+        px(ctx, 240 - redW - 1, y, 2, 5, nearRight ? '#ff3b3b' : '#b83232');
+      }
+
+      const dir = f.vx >= 0 ? 1 : -1;
+      drawSwimFish(ctx, hookX, hookY + 3, dir, f.targetFish.color, f.targetFish.size + 1);
+
+      // Flash feedback pixel burst on QTE Hit or Penalty
+      if (f.flashTimer > 0) {
+        const fc = f.flashType === 'hit' ? '#52b788' : '#ff3b3b';
+        px(ctx, hookX - 12, hookY - 10, 4, 4, fc);
+        px(ctx, hookX + 10, hookY - 10, 4, 4, fc);
+        px(ctx, hookX - 12, hookY + 10, 4, 4, fc);
+        px(ctx, hookX + 10, hookY + 10, 4, 4, fc);
+      }
+    }
+  }
+
+  function drawSwimFish(ctx, x, y, dir, color, size) {
+    const s = Math.max(1, size);
+    const bodyW = 8 * s;
+    const bodyH = 4 * s;
+    px(ctx, x - bodyW / 2, y - bodyH / 2, bodyW, bodyH, color);
+    // Tail
+    const tailX = dir > 0 ? x - bodyW / 2 - 3 * s : x + bodyW / 2;
+    px(ctx, tailX, y - bodyH / 2 - 1, 3 * s, bodyH + 2, color);
+    // Eye
+    const eyeX = dir > 0 ? x + bodyW / 2 - 3 : x - bodyW / 2 + 1;
+    px(ctx, eyeX, y - 1, 2, 2, '#14182e');
+  }
+
+  // =========================================================
+  // VISITOR / WARDEN PORTRAIT (96 x 96)
+  // =========================================================
+  function drawPortrait(ctx, enc, tick) {
+    px(ctx, 0, 0, 96, 96, '#14182e');
+    px(ctx, 4, 4, 88, 88, '#1e2749');
+
+    const isWarden = enc.kind === 'warden';
+    const tells = enc.data.tells || [];
+    const hasGills = tells.includes('gills');
+    const hasSideBlink = tells.includes('side_blink');
+    const hasDripping = tells.includes('dripping');
+    const hasWebbed = tells.includes('webbed');
+
+    const coatColor = isWarden ? '#2b3a67' : '#6c584c';
+    px(ctx, 18, 58, 60, 34, coatColor);
+    px(ctx, 36, 58, 24, 34, isWarden ? '#1d2747' : '#4a3b32');
+
+    if (isWarden) {
+      if (enc.isFish) {
+        px(ctx, 24, 68, 8, 3, '#b5651d');
+        px(ctx, 29, 71, 3, 7, '#b5651d');
+        px(ctx, 25, 76, 5, 3, '#b5651d');
+      } else {
+        px(ctx, 24, 68, 10, 10, '#ffd166');
+        px(ctx, 27, 71, 4, 4, '#fff3b0');
+      }
+    }
+
+    px(ctx, 38, 48, 20, 12, enc.isFish ? '#c5d6b8' : '#e0ac69');
+    if (hasGills) {
+      const gillW = (Math.floor(tick / 14) % 2 === 0) ? 6 : 8;
+      px(ctx, 36, 50, gillW, 2, '#9e2a2b');
+      px(ctx, 36, 54, gillW, 2, '#9e2a2b');
+      px(ctx, 54, 50, gillW, 2, '#9e2a2b');
+    }
+
+    const skin = enc.isFish ? '#d4dfc7' : '#f1c27d';
+    px(ctx, 28, 18, 40, 34, skin);
+
+    if (isWarden) {
+      px(ctx, 24, 10, 48, 10, '#1d2747');
+      px(ctx, 22, 18, 52, 4, '#0f1224');
+      px(ctx, 44, 12, 8, 5, '#ffd166');
+    } else {
+      px(ctx, 26, 12, 44, 10, '#3d405b');
+      px(ctx, 24, 19, 48, 4, '#26293d');
+    }
+
+    const blinkCycle = tick % 90;
+    const isBlinking = blinkCycle > 82;
+    if (isBlinking && hasSideBlink) {
+      px(ctx, 34, 30, 8, 6, '#a3b18a');
+      px(ctx, 54, 30, 8, 6, '#a3b18a');
+      px(ctx, 38, 30, 2, 6, '#14182e');
+      px(ctx, 58, 30, 2, 6, '#14182e');
+    } else if (isBlinking) {
+      px(ctx, 34, 33, 8, 2, '#14182e');
+      px(ctx, 54, 33, 8, 2, '#14182e');
+    } else {
+      px(ctx, 34, 30, 8, 6, '#ffffff');
+      px(ctx, 54, 30, 8, 6, '#ffffff');
+      const pupilOff = enc.isFish ? 0 : 2;
+      px(ctx, 34 + pupilOff, 31, 4, 4, '#14182e');
+      px(ctx, 58 - pupilOff, 31, 4, 4, '#14182e');
+    }
+
+    px(ctx, 40, 44, 16, 3, '#7f4f24');
+
+    px(ctx, 64, 68, 14, 12, skin);
+    if (hasWebbed) {
+      px(ctx, 62, 70, 4, 8, '#84a98c');
+      px(ctx, 76, 70, 4, 8, '#84a98c');
+    }
+
+    if (hasDripping) {
+      const dropY = 22 + ((tick * 2) % 68);
+      px(ctx, 26, dropY, 3, 5, '#7ec8e3');
+      px(ctx, 68, (dropY + 30) % 88, 3, 5, '#7ec8e3');
+    }
+  }
+
+  // =========================================================
+  // 8-BIT ITEM & GEAR PIXEL ICONS (24 x 24)
+  // =========================================================
+  const TIER_PALETTE = {
+    1: { main: '#b08968', hi: '#ddb892', dk: '#7f5539' },
+    2: { main: '#4ea8de', hi: '#90e0ef', dk: '#1d4e89' },
+    3: { main: '#f4a261', hi: '#ffd166', dk: '#9c4a1a' },
+    4: { main: '#9d4edd', hi: '#e0aaff', dk: '#5a189a' }
+  };
+
+  function drawItemIcon(canvasEl, iconKey, tier = 1, customColor = null) {
+    const c = canvasEl.getContext('2d');
+    c.imageSmoothingEnabled = false;
+    const pal = TIER_PALETTE[tier] || TIER_PALETTE[1];
+    px(c, 0, 0, 24, 24, '#14182e');
+
+    if (iconKey === 'rod') {
+      for (let i = 0; i < 16; i++) {
+        px(c, 4 + i, 19 - i, 2, 2, i > 11 ? pal.hi : pal.main);
+      }
+      px(c, 3, 19, 3, 3, pal.dk);
+    } else if (iconKey === 'handle') {
+      px(c, 5, 13, 14, 5, pal.main);
+      px(c, 5, 12, 14, 2, pal.hi);
+      px(c, 4, 12, 3, 7, pal.dk);
+      px(c, 17, 12, 3, 7, pal.dk);
+    } else if (iconKey === 'reel') {
+      px(c, 6, 6, 12, 12, pal.main);
+      px(c, 8, 8, 8, 8, '#14182e');
+      px(c, 10, 10, 4, 4, pal.hi);
+      px(c, 18, 10, 4, 2, pal.hi);
+      px(c, 20, 8, 2, 6, pal.dk);
+    } else if (iconKey === 'line') {
+      px(c, 6, 5, 12, 3, pal.dk);
+      px(c, 6, 16, 12, 3, pal.dk);
+      px(c, 8, 8, 8, 8, pal.hi);
+      px(c, 8, 10, 8, 2, pal.main);
+      px(c, 8, 13, 8, 2, pal.main);
+    } else if (iconKey === 'hook') {
+      px(c, 13, 4, 2, 12, pal.hi);
+      px(c, 8, 15, 7, 2, pal.main);
+      px(c, 7, 11, 2, 5, pal.main);
+      px(c, 5, 11, 3, 2, pal.hi);
+      px(c, 12, 3, 4, 2, pal.dk);
+    } else if (iconKey === 'bait') {
+      px(c, 6, 10, 4, 4, '#f28482');
+      px(c, 9, 8, 5, 4, '#f5cac3');
+      px(c, 13, 11, 5, 4, '#f28482');
+    } else if (iconKey === 'krill') {
+      px(c, 5, 10, 10, 5, '#e63946');
+      px(c, 14, 11, 4, 3, '#ff6b6b');
+      px(c, 7, 15, 2, 3, '#ffccd5');
+      px(c, 11, 15, 2, 3, '#ffccd5');
+    } else if (iconKey === 'wood') {
+      px(c, 4, 12, 16, 5, '#7f5539');
+      px(c, 5, 8, 14, 5, '#b08968');
+      px(c, 17, 9, 3, 3, '#ddb892');
+    } else if (iconKey === 'chum') {
+      px(c, 7, 6, 10, 13, '#6c757d');
+      px(c, 7, 10, 10, 5, '#d62828');
+      px(c, 9, 3, 2, 3, '#52b788');
+      px(c, 13, 4, 2, 2, '#52b788');
+    } else if (iconKey === 'shell') {
+      px(c, 8, 5, 8, 11, '#d62828');
+      px(c, 9, 6, 2, 9, '#ff6b6b');
+      px(c, 7, 16, 10, 4, '#ffd166');
+      px(c, 8, 17, 8, 2, '#b58d52');
+    } else if (iconKey === 'kit') {
+      px(c, 4, 7, 16, 12, '#2d6a4f');
+      px(c, 8, 5, 8, 2, '#ffd166');
+      px(c, 11, 10, 2, 6, '#f4faff');
+      px(c, 9, 12, 6, 2, '#f4faff');
+    } else if (iconKey === 'fireplace') {
+      px(c, 4, 4, 16, 16, '#6c757d');
+      px(c, 8, 11, 8, 9, '#14182e');
+      px(c, 9, 14, 6, 6, '#e76f51');
+      px(c, 10, 16, 4, 4, '#ffd166');
+    } else if (iconKey === 'hole') {
+      px(c, 3, 7, 18, 10, '#d8f3ff');
+      px(c, 6, 9, 12, 6, '#1d3557');
+      px(c, 9, 11, 5, 2, '#7ec8e3');
+    } else if (iconKey === 'stash') {
+      px(c, 3, 6, 18, 12, '#7f5539');
+      px(c, 5, 9, 14, 6, '#352012');
+      px(c, 10, 11, 4, 2, '#ffd166');
+    } else if (iconKey === 'lens') {
+      px(c, 6, 6, 12, 12, '#ffd166');
+      px(c, 8, 8, 8, 8, '#7ec8e3');
+      px(c, 9, 9, 3, 3, '#ffffff');
+    } else if (iconKey === 'license' || iconKey === 'license_pro') {
+      px(c, 4, 5, 16, 14, iconKey === 'license_pro' ? '#ffd166' : '#e0f0ff');
+      px(c, 6, 7, 12, 3, iconKey === 'license_pro' ? '#9d4edd' : '#2d6a4f');
+      px(c, 6, 12, 8, 2, '#14182e');
+      px(c, 6, 15, 6, 2, '#14182e');
+      px(c, 15, 13, 3, 3, '#d62828');
+    } else if (iconKey === 'shotgun') {
+      px(c, 3, 10, 14, 3, '#adb5bd');
+      px(c, 4, 13, 10, 2, '#6c757d');
+      px(c, 15, 11, 6, 4, '#8c5222');
+      px(c, 18, 14, 3, 3, '#5c3210');
+    } else if (iconKey === 'fish') {
+      const fc = customColor || '#4895ef';
+      px(c, 7, 8, 11, 8, fc);
+      px(c, 3, 7, 4, 4, fc);
+      px(c, 3, 13, 4, 4, fc);
+      px(c, 15, 10, 2, 2, '#14182e');
+    }
+  }
+
+  // =========================================================
+  // 8-BIT PIXEL FISHING ROD DIAGRAM WITH 4 ARROWS (220 x 150)
+  // =========================================================
+  function drawRodDiagram(canvasEl, tiers, selectedSlot) {
+    const c = canvasEl.getContext('2d');
+    c.imageSmoothingEnabled = false;
+    px(c, 0, 0, 220, 150, '#14182e');
+
+    const pRod = TIER_PALETTE[tiers.rodBlanks] || TIER_PALETTE[1];
+    const pRel = TIER_PALETTE[tiers.reels] || TIER_PALETTE[1];
+    const pLin = TIER_PALETTE[tiers.lines] || TIER_PALETTE[1];
+    const pHok = TIER_PALETTE[tiers.hooks] || TIER_PALETTE[1];
+
+    // 1. Diagonal 8-bit Rod Blank (bottom-left to top-right)
+    for (let i = 0; i < 74; i++) {
+      px(c, 50 + i, 122 - i, 4, 4, i > 46 ? pRod.hi : pRod.main);
+    }
+    // Simple fixed butt grip at base of rod
+    for (let i = 0; i < 14; i++) {
+      px(c, 42 + i, 130 - i, 6, 6, i % 4 === 0 ? '#5c3a1a' : '#8c5a2b');
+    }
+    // 2. Reel mounted near lower rod
+    px(c, 64, 108, 14, 14, pRel.main);
+    px(c, 67, 111, 8, 8, '#14182e');
+    px(c, 69, 113, 4, 4, pRel.hi);
+    px(c, 78, 114, 5, 3, pRel.hi);
+    // 3. Fishing Line hanging down from rod tip
+    for (let y = 48; y <= 110; y += 3) {
+      px(c, 126, y, 2, 3, pLin.hi);
+    }
+    // 4. Hook at end of line
+    px(c, 126, 112, 2, 11, pHok.hi);
+    px(c, 120, 121, 8, 2, pHok.main);
+    px(c, 120, 117, 2, 5, pHok.main);
+    px(c, 118, 117, 3, 2, pHok.hi);
+
+    // Draw 4 crisp pixel arrows pointing to each functional part
+    function drawArrow(x1, y1, x2, y2, active) {
+      const col = active ? '#ffd166' : '#7ec8e3';
+      const steps = 18;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        px(c, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, 2, 2, col);
+      }
+      px(c, x2 - 2, y2 - 2, 5, 5, col);
+    }
+
+    drawArrow(84, 24, 102, 66, selectedSlot === 'rodBlanks');  // Rod Blank (QTE Size)
+    drawArrow(166, 74, 131, 78, selectedSlot === 'lines');     // Fishing Line (Red Zone)
+    drawArrow(166, 122, 131, 120, selectedSlot === 'hooks');   // Hook (Fish Speed)
+    drawArrow(36, 94, 65, 112, selectedSlot === 'reels');      // Reel (Pull Control)
+
+    c.font = '8px monospace';
+    const drawTag = (txt, x, y, active) => {
+      c.fillStyle = active ? '#ffd166' : '#e0f0ff';
+      c.fillText(txt, x, y);
+    };
+    drawTag(`ROD LV.${tiers.rodBlanks}`, 52, 18, selectedSlot === 'rodBlanks');
+    drawTag(`LINE LV.${tiers.lines}`, 152, 68, selectedSlot === 'lines');
+    drawTag(`HOOK LV.${tiers.hooks}`, 152, 134, selectedSlot === 'hooks');
+    drawTag(`REEL LV.${tiers.reels}`, 6, 88, selectedSlot === 'reels');
+  }
+
+  return { HOTSPOTS, drawCabin, drawFishingWindow, drawPortrait, drawItemIcon, drawRodDiagram };
+})();
+
+</script>
+  <script>
+/**
+ * Don'tGetFished — Core Game Engine (v2)
+ * - Real-time 60s = 1 Month (24 months / 2 years total)
+ * - Underwater fishing window: swaying line, swimming fish, [SPACE] fight, [ENTER] catch, line durability
+ * - Minecraft-style 5-slot Fishing Rig Workbench (Rod Blank, Handle, Reel, Fishing Line, Hook)
+ */
+
+(() => {
+  const SAVE_KEY = 'dontgetfished_v3_save';
+
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  const fCanvas = document.getElementById('fishing-canvas');
+  const fCtx = fCanvas.getContext('2d');
+  fCtx.imageSmoothingEnabled = false;
+
+  const pCanvas = document.getElementById('portrait-canvas');
+  const pCtx = pCanvas.getContext('2d');
+  pCtx.imageSmoothingEnabled = false;
+
+  const $ = (id) => document.getElementById(id);
+
+  // =========================================================
+  // GAME STATE
+  // =========================================================
+  function getDiffConfig(diffId) {
+    const id = diffId || (state && state.difficulty) || 'medium';
+    return (GAME_DATA.difficulties && GAME_DATA.difficulties[id]) || GAME_DATA.difficulties.medium;
+  }
+
+  function getPrice(basePrice) {
+    if (!basePrice || basePrice <= 0) return 0;
+    return Math.max(1, Math.round(basePrice * getDiffConfig().priceMult));
+  }
+
+  function createFreshState(diffId = 'medium', endlessMode = false) {
+    const diff = getDiffConfig(diffId);
+    return {
+      difficulty: diff.id,
+      endlessMode: !!endlessMode,
+      year: 1,
+      month: 1,             // 1..12
+      monthElapsed: 0,      // 0..monthDurationSec
+      timePaused: false,
+      bankLoan: 0,
+      lastLoanAbsMonth: -99,
+      fishHelpers: 0,
+      eventTriggerAt: 8 + Math.random() * 14,
+      eventTriggeredThisMonth: false,
+      raidsDoneThisMonth: 0,
+      maxRaidsThisMonth: 0,
+      nextRaidAt: 999,
+      raidNoKnock: false,
+      giantHookTriggeredThisMonth: false,
+      giantHookTriggerAt: 999,
+      giantHookTimer: 0,
+      activeCabinEvent: null,
+      cabinDamage: {
+        windowBroken: false,
+        wallBroken: false
+      },
+
+      cash: diff.startingCash,
+      warmth: 100,
+      stamina: 100,
+      strikes: 0,
+      phase: 'title', // title | cabin | fishing | raid_hide | giant_hook | giant_crash | encounter | ending
+
+      ownedGear: {
+        rodBlanks: ['blank_t1'],
+        reels: ['reel_t1'],
+        lines: ['line_t1'],
+        hooks: ['hook_t1']
+      },
+      equipped: {
+        rodBlank: 'blank_t1',
+        reel: 'reel_t1',
+        line: 'line_t1',
+        hook: 'hook_t1',
+        bait: 'bait_worm'
+      },
+      lineDurability: {
+        line_t1: 100
+      },
+      inventory: {
+        bait_worm: 5,
+        item_firewood: 1
+      },
+      upgrades: {},
+      cooler: [],
+      buffs: {},
+
+      hiddenItems: {
+        hole1: false,
+        hole2: false,
+        hole3: false,
+        hole4: false,
+        rodRack: false,
+        bucket: false,
+        baitBox: false
+      },
+      raidTimer: 0,
+
+      fishing: {
+        stage: 'wait', // wait | hooked
+        biteTimer: 0,
+        struggle: 100,
+        tension: 0,
+        targetFish: null,
+        reeling: false,
+        hasBait: false,
+        hookX: 120,
+        hookY: 74,
+        lineSway: 0,
+        swimmers: []
+      },
+
+      encounter: null,
+
+      stats: {
+        fishCaught: 0,
+        impostorsFoiled: 0,
+        wardensPassed: 0,
+        fishSalesEarned: 0,
+        hooksShot: 0
+      },
+
+      isClosedSeason() {
+        if (this.upgrades && this.upgrades.upg_license && this.month === 3) return false;
+        return GAME_DATA.config.closedMonths.includes(this.month);
+      }
+    };
+  }
+
+  let selectedDifficulty = 'medium';
+  let selectedEndless = false;
+  let state = createFreshState(selectedDifficulty, selectedEndless);
+  let tick = 0;
+  let lastTime = performance.now();
+  let currentPanelTab = null;
+  let selectedWbSlot = 'rodBlanks';
+
+  // =========================================================
+  // HELPERS
+  // =========================================================
+  function log(msg) {
+    $('log-text').textContent = msg;
+  }
+
+  function getGearObj(slotKey, id) {
+    return GAME_DATA.gear[slotKey].find((g) => g.id === id) || GAME_DATA.gear[slotKey][0];
+  }
+
+  function getItemObj(id) {
+    return GAME_DATA.items.find((i) => i.id === id);
+  }
+
+  function getFishObj(id) {
+    return GAME_DATA.fish.find((f) => f.id === id);
+  }
+
+  function getCurrentLineDurability() {
+    const line = getGearObj('lines', state.equipped.line);
+    if (state.lineDurability[line.id] === undefined) {
+      state.lineDurability[line.id] = line.maxDurability;
+    }
+    return { cur: state.lineDurability[line.id], max: line.maxDurability, line };
+  }
+
+  function getRigStats() {
+    const blank = getGearObj('rodBlanks', state.equipped.rodBlank);
+    const reel = getGearObj('reels', state.equipped.reel);
+    const line = getGearObj('lines', state.equipped.line);
+    const hook = getGearObj('hooks', state.equipped.hook);
+    const bait = getItemObj(state.equipped.bait);
+    const hasBait = bait && (state.inventory[bait.id] || 0) > 0;
+    const buffPull = state.buffs.iron_grip ? 1.25 : 1.0;
+
+    return {
+      qteRadius: blank.qteRadius || 13,
+      pullMode: reel.pullMode || 1,
+      drag: (reel.drag || 1.0) * buffPull,
+      redZoneWidth: line.redZoneWidth || 32,
+      loadCap: line.loadCap || 1.0,
+      fishSpeedMult: hook.fishSpeedMult || 1.0,
+      hookRate: (hook.hookRate || 1.0) * (hasBait ? bait.lurePower : 0.75),
+      fishTier: hook.fishTier || 2,
+      hasBait
+    };
+  }
+
+  function getTotalBaitCount() {
+    return GAME_DATA.items
+      .filter((i) => i.category === 'bait')
+      .reduce((sum, i) => sum + (state.inventory[i.id] || 0), 0);
+  }
+
+  function consumeAnyBait() {
+    const eq = state.equipped.bait;
+    if (eq && (state.inventory[eq] || 0) > 0) {
+      state.inventory[eq]--;
+      return true;
+    }
+    for (const item of GAME_DATA.items) {
+      if (item.category === 'bait' && (state.inventory[item.id] || 0) > 0) {
+        state.inventory[item.id]--;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function getAbsMonth() {
+    return (state.year - 1) * GAME_DATA.config.monthsPerYear + state.month;
+  }
+
+  function isGiantThreatActive() {
+    return getAbsMonth() >= getDiffConfig().giantStartAbsMonth;
+  }
+
+  function scheduleMonthEvents() {
+    state.eventTriggeredThisMonth = false;
+    state.eventTriggerAt = 8 + Math.random() * 14;
+    state.raidsDoneThisMonth = 0;
+    if (state.isClosedSeason()) {
+      if (state.upgrades.upg_license_pro) {
+        state.maxRaidsThisMonth = Math.random() < 0.6 ? 1 : 0;
+        state.nextRaidAt = state.maxRaidsThisMonth > 0 ? (10 + Math.random() * 13) : 999;
+      } else {
+        state.maxRaidsThisMonth = Math.random() < 0.55 ? 2 : 1;
+        state.nextRaidAt = state.maxRaidsThisMonth === 2 ? (5 + Math.random() * 6) : (8 + Math.random() * 13);
+      }
+    } else {
+      state.maxRaidsThisMonth = 0;
+      state.nextRaidAt = 999;
+    }
+    const diff = getDiffConfig();
+    state.giantHookTriggeredThisMonth = false;
+    state.giantHookTriggerAt = isGiantThreatActive()
+      ? (diff.giantTriggerMin + Math.random() * (diff.giantTriggerMax - diff.giantTriggerMin))
+      : 999;
+  }
+
+  function saveGame() {
+    const data = {
+      difficulty: state.difficulty,
+      endlessMode: state.endlessMode,
+      year: state.year,
+      month: state.month,
+      monthElapsed: state.monthElapsed,
+      timePaused: state.timePaused,
+      bankLoan: state.bankLoan,
+      lastLoanAbsMonth: state.lastLoanAbsMonth,
+      fishHelpers: state.fishHelpers,
+      cash: state.cash,
+      warmth: state.warmth,
+      stamina: state.stamina,
+      strikes: state.strikes,
+      ownedGear: state.ownedGear,
+      equipped: state.equipped,
+      lineDurability: state.lineDurability,
+      inventory: state.inventory,
+      upgrades: state.upgrades,
+      cabinDamage: state.cabinDamage,
+      cooler: state.cooler,
+      buffs: state.buffs,
+      stats: state.stats
+    };
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  function loadGame() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const saved = JSON.parse(raw);
+      state = createFreshState(saved.difficulty || 'medium', !!saved.endlessMode);
+      Object.assign(state, saved);
+      if (!state.difficulty || !GAME_DATA.difficulties[state.difficulty]) state.difficulty = 'medium';
+      state.endlessMode = !!state.endlessMode;
+      if (!state.stats) state.stats = { fishCaught: 0, impostorsFoiled: 0, wardensPassed: 0, fishSalesEarned: 0, hooksShot: 0 };
+      if (state.stats.fishSalesEarned === undefined) state.stats.fishSalesEarned = 0;
+      if (state.stats.hooksShot === undefined) state.stats.hooksShot = 0;
+      if (state.lastLoanAbsMonth === undefined) state.lastLoanAbsMonth = -99;
+      if (state.fishHelpers === undefined) state.fishHelpers = 0;
+      if (!state.cabinDamage) state.cabinDamage = { windowBroken: false, wallBroken: false };
+      state.activeCabinEvent = null;
+      scheduleMonthEvents();
+      state.phase = 'cabin';
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function clearSave() {
+    try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
+  }
+
+  // =========================================================
+  // HUD REFRESH
+  // =========================================================
+  function updateHUD() {
+    const mName = GAME_DATA.config.monthNames[state.month];
+    $('hud-date').textContent = `Y${state.year} ${mName} (${state.month})`;
+    const diff = getDiffConfig();
+    const modeBadge = $('hud-mode');
+    if (modeBadge) {
+      modeBadge.textContent = state.endlessMode ? `${diff.label} ∞` : diff.label;
+      modeBadge.className = `hud-badge mode-badge diff-${diff.id}`;
+    }
+    const remSec = Math.max(0, Math.ceil(GAME_DATA.config.monthDurationSec - state.monthElapsed));
+    $('hud-clock-text').textContent = state.timePaused ? 'PAUSED' : `${remSec}s`;
+    $('hud-clock-text').style.color = state.timePaused ? '#ffd166' : '';
+
+    const closed = state.isClosedSeason();
+    const badge = $('hud-season');
+    badge.textContent = closed ? 'CLOSED SEASON' : 'FISHING SEASON';
+    badge.className = 'hud-badge ' + (closed ? 'season-closed' : 'season-fish');
+
+    const wInt = Math.max(0, Math.min(100, Math.round(state.warmth)));
+    const sInt = Math.max(0, Math.min(100, Math.round(state.stamina)));
+    $('bar-warmth').style.width = `${wInt}%`;
+    $('val-warmth').textContent = `${wInt}%`;
+    $('bar-stamina').style.width = `${sInt}%`;
+    $('val-stamina').textContent = `${sInt}%`;
+
+    $('hud-cash').textContent = state.bankLoan > 0 ? `$${state.cash} (-$${state.bankLoan})` : `$${state.cash}`;
+    $('hud-strikes').textContent = `STRIKES: ${state.strikes}/${GAME_DATA.config.maxStrikes}`;
+
+    const strip = $('buff-strip');
+    strip.innerHTML = '';
+    const activeBuffs = Object.keys(state.buffs).filter((k) => state.buffs[k]);
+    if (activeBuffs.length > 0 && state.phase !== 'title') {
+      strip.classList.remove('hidden');
+      const labels = { sharp_eye: 'SHARP EYE', iron_grip: 'IRON GRIP', quick_hands: 'QUICK HANDS' };
+      activeBuffs.forEach((b) => {
+        const el = document.createElement('div');
+        el.className = 'buff-pill';
+        el.textContent = labels[b] || b;
+        strip.appendChild(el);
+      });
+    } else {
+      strip.classList.add('hidden');
+    }
+
+    const lock = state.phase !== 'cabin';
+    ['btn-fish', 'btn-rig', 'btn-shop', 'btn-cooler'].forEach((id) => {
+      $(id).disabled = lock;
+    });
+    const repBtn = $('btn-repair');
+    const hasDmg = !!(state.cabinDamage && (state.cabinDamage.windowBroken || state.cabinDamage.wallBroken));
+    repBtn.classList.toggle('hidden', !hasDmg);
+    repBtn.disabled = lock;
+  }
+
+  function resetFishingIdleUI() {
+    const prevSwimmers = (state.fishing && state.fishing.swimmers && state.fishing.swimmers.length)
+      ? state.fishing.swimmers
+      : spawnSwimmers();
+    state.fishing = {
+      stage: 'idle',
+      capture: 0,
+      tension: 0,
+      peakTension: 0,
+      tensionFloor: 0,
+      penalties: 0,
+      swimmers: prevSwimmers
+    };
+    $('fish-title').textContent = 'ICE HOLE (CLICK TO CAST)';
+    $('fish-status').textContent = 'Click the Ice Hole to drop your hook!';
+    $('fish-alert-bar').classList.add('hidden');
+    $('btn-fish-cancel').disabled = true;
+    syncFishingHeader();
+    syncFishingBars();
+  }
+
+  function showCabinUI() {
+    $('game-shell').classList.add('fishing-active');
+    $('hud-bar').classList.remove('hidden');
+    $('bottom-dock').classList.remove('hidden');
+    $('title-screen').classList.add('hidden');
+    $('summary-screen').classList.add('hidden');
+    $('fishing-overlay').classList.remove('hidden');
+    $('fish-alert-bar').classList.add('hidden');
+    $('encounter-overlay').classList.add('hidden');
+    $('raid-banner').classList.add('hidden');
+    $('giant-hook-banner').classList.add('hidden');
+    $('panel-modal').classList.add('hidden');
+    $('bank-overlay').classList.add('hidden');
+    resetFishingIdleUI();
+    updateHUD();
+  }
+
+  // =========================================================
+  // REAL-TIME CLOCK & MONTHLY ROLLOVER
+  // =========================================================
+  function updateRealTime(dt) {
+    // Time flows in cabin and while fishing; pauses when wall clock is clicked or in raids/encounters
+    if (state.timePaused) return;
+    if (state.phase !== 'cabin' && state.phase !== 'fishing') return;
+
+    state.monthElapsed += dt;
+
+    // Smooth cold drain (per month: -18 without fireplace, -9 with fireplace; +8 per broken window/wall)
+    const dmgExtra = (state.cabinDamage?.windowBroken ? 8 : 0) + (state.cabinDamage?.wallBroken ? 8 : 0);
+    const coldPerSec = ((state.upgrades.upg_fireplace ? 9 : 18) + dmgExtra) / GAME_DATA.config.monthDurationSec;
+    state.warmth = Math.max(0, state.warmth - coldPerSec * dt);
+    if (state.warmth <= 0) {
+      Audio8Bit.fail();
+      triggerEnding('FROZEN SOLID', 'Your warmth dropped to 0%! Repair broken windows/walls, build a Brick Fireplace, burn firewood, or grill fish.');
+      return;
+    }
+
+    // Stamina does NOT auto-recover — only eating fish restores stamina.
+
+    const canTrigger = state.phase === 'cabin' || (state.phase === 'fishing' && !state.activeCabinEvent);
+    const whileFishing = state.phase === 'fishing';
+
+    // Giant Leviathan Hook OR Giant Fish Crash into cabin (timing depends on difficulty)!
+    if (canTrigger && isGiantThreatActive() && !state.giantHookTriggeredThisMonth && state.monthElapsed >= state.giantHookTriggerAt) {
+      const kind = Math.random() < 0.5 ? 'giant_hook' : 'giant_crash';
+      startGiantThreat(kind, whileFishing);
+      return;
+    }
+
+    // Closed Season: 1-2 Warden raids per month (reduced by Advanced License) — triggers even while fishing!
+    if (canTrigger && state.isClosedSeason() && state.raidsDoneThisMonth < state.maxRaidsThisMonth && state.monthElapsed >= state.nextRaidAt) {
+      state.raidsDoneThisMonth++;
+      if (state.raidsDoneThisMonth < state.maxRaidsThisMonth) {
+        state.nextRaidAt = Math.min(GAME_DATA.config.monthDurationSec - 4, state.monthElapsed + 8 + Math.random() * 5);
+      } else {
+        state.nextRaidAt = 999;
+      }
+      if (!whileFishing) {
+        $('panel-modal').classList.add('hidden');
+        $('bank-overlay').classList.add('hidden');
+      }
+      startWardenRaidHide(whileFishing);
+      return;
+    }
+
+    // Fishing Season: Doorstep Buyer visit — triggers even while fishing!
+    if (canTrigger && !state.isClosedSeason() && !state.eventTriggeredThisMonth && state.monthElapsed >= state.eventTriggerAt) {
+      state.eventTriggeredThisMonth = true;
+      if (whileFishing) {
+        state.activeCabinEvent = 'buyer';
+        Audio8Bit.knock();
+        const bar = $('fish-alert-bar');
+        bar.textContent = '! SOMEONE IS AT THE DOOR — PRESS [ESC] OR PULL UP TO ANSWER !';
+        bar.classList.remove('hidden');
+        log('KNOCK! KNOCK! A visitor is at your door — pull up your line [ESC] to answer!');
+      } else {
+        $('panel-modal').classList.add('hidden');
+        $('bank-overlay').classList.add('hidden');
+        startBuyerEncounter();
+      }
+      return;
+    }
+
+    // Month complete when clock completes 1 full circle
+    if (state.monthElapsed >= GAME_DATA.config.monthDurationSec) {
+      advanceMonthRealTime();
+    }
+  }
+
+  function getHelperCatchPerMonth(month) {
+    // Coldest (DEC, JAN, FEB): 1/mo | Mild (MAR, APR, OCT, NOV): 2/mo | Warmest (MAY-SEP): 3/mo
+    if (month === 12 || month === 1 || month === 2) return 1;
+    if (month === 3 || month === 4 || month === 10 || month === 11) return 2;
+    return 3;
+  }
+
+  function advanceMonthRealTime() {
+    state.monthElapsed = 0;
+
+    // Check 2-Year Victory (skipped in Endless Mode)
+    if (!state.endlessMode && state.year >= GAME_DATA.config.totalYears && state.month >= GAME_DATA.config.monthsPerYear) {
+      Audio8Bit.catchWin();
+      clearSave();
+      const coolerValue = state.cooler.reduce((sum, fid) => sum + (getFishObj(fid)?.price || 0), 0);
+      const finalCash = state.cash + coolerValue;
+      const totalCash = state.cash + (state.stats.fishSalesEarned || 0);
+      triggerEnding(
+        'SURVIVED 2 YEARS!',
+        `You survived all 24 months on the frozen lake!\nFinal Cash (Cash + Cooler Fish): $${finalCash} ($${state.cash} + $${coolerValue})\nTotal Cash (Cash + All Fish Sold): $${totalCash}\nFish Caught: ${state.stats.fishCaught} | Fish-Folk Foiled: ${state.stats.impostorsFoiled} | Helpers: ${state.fishHelpers} | Hooks Shot: ${state.stats.hooksShot || 0}`
+      );
+      return;
+    }
+
+    // Fish-Man Helper fishing on extra ice holes (#2, #3, #4) — scales with season temperature
+    let extraMsg = '';
+    if (state.endlessMode && state.year === GAME_DATA.config.totalYears && state.month === GAME_DATA.config.monthsPerYear) {
+      extraMsg += ' 2 YEARS SURVIVED! Endless Mode continues!';
+    }
+    const extraHoles = (state.upgrades.upg_hole2 ? 1 : 0) + (state.upgrades.upg_hole3 ? 1 : 0) + (state.upgrades.upg_hole4 ? 1 : 0);
+    const activeHelpers = Math.min(state.fishHelpers || 0, extraHoles);
+    if (activeHelpers > 0) {
+      const perHelper = getHelperCatchPerMonth(state.month);
+      const totalCaught = activeHelpers * perHelper;
+      const normalPool = GAME_DATA.fish.filter((f) => f.tier <= 2);
+      for (let i = 0; i < totalCaught; i++) {
+        const caught = normalPool[Math.floor(Math.random() * normalPool.length)];
+        state.cooler.push(caught.id);
+        state.stats.fishCaught++;
+      }
+      extraMsg += ` ${activeHelpers} Helper(s) caught ${totalCaught} fish (${perHelper}/mo season rate)!`;
+    }
+
+    // Monthly Bank Loan Interest (+$15 per month while unpaid)
+    if (state.bankLoan > 0) {
+      state.bankLoan += GAME_DATA.config.bankMonthlyInterest;
+      extraMsg += ` Bank interest +$${GAME_DATA.config.bankMonthlyInterest} (Debt: $${state.bankLoan})!`;
+    }
+
+    state.month++;
+    if (state.month > GAME_DATA.config.monthsPerYear) {
+      state.month = 1;
+      state.year++;
+    }
+
+    scheduleMonthEvents();
+    state.buffs.iron_grip = false;
+    state.buffs.quick_hands = false;
+    resetHiddenItems();
+    saveGame();
+
+    const mName = GAME_DATA.config.monthNames[state.month];
+    const seasonMsg = state.isClosedSeason() ? 'CLOSED SEASON (Wardens active!)' : 'FISHING SEASON (Watch for fake buyers!)';
+    const leviMsg = isGiantThreatActive() ? ' WARNING: Giant Leviathan sighted outside!' : '';
+    log(`New Month: Y${state.year} ${mName} (Month ${state.month}) — ${seasonMsg}${extraMsg}${leviMsg}`);
+    Audio8Bit.click();
+    updateHUD();
+  }
+
+  // =========================================================
+  // UNDERWATER WINDOW FISHING MINIGAME
+  // =========================================================
+  function spawnSwimmers() {
+    const normalFish = GAME_DATA.fish.filter((f) => f.tier < 99);
+    return Array.from({ length: 6 }, (_, i) => {
+      const sp = normalFish[Math.floor(Math.random() * normalFish.length)];
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      return {
+        x: Math.random() * 220 + 10,
+        y: 30 + i * 14 + Math.random() * 5,
+        dir,
+        speed: (14 + Math.random() * 18) * dir,
+        color: sp.color,
+        size: sp.size
+      };
+    });
+  }
+
+  function startFishing() {
+    if (state.phase !== 'cabin') return;
+
+    const dur = getCurrentLineDurability();
+    if (dur.cur <= 0) {
+      Audio8Bit.fail();
+      log('Your Fishing Line is broken (0 durability)! Repair it or equip another line in Workbench.');
+      return;
+    }
+
+    if (state.stamina < 3) {
+      Audio8Bit.fail();
+      log('Out of Stamina! Eat a fish in your Cooler to recover stamina.');
+      return;
+    }
+
+    state.hiddenItems.hole1 = false;
+    state.hiddenItems.rodRack = false;
+
+    const rig = getRigStats();
+    if (rig.hasBait) state.inventory[state.equipped.bait]--;
+
+    // Deduct -1% line durability for casting into the ice hole
+    damageLinePct(1);
+
+    // Choose potential fish matched to Hook fishTier
+    const pool = GAME_DATA.fish.filter((f) => f.tier <= rig.fishTier);
+    const targetFish = pool[Math.floor(Math.random() * pool.length)];
+
+    // Bite wait time: default 4-9s (always <= 10s), shortened by Hook/Bait or future speed part
+    const rawWait = (4.0 + Math.random() * 5.0) / (rig.hookRate || 1.0);
+    const waitSec = Math.max(1.5, Math.min(10.0, rawWait));
+
+    // QTE hits required: 2-4 zones depending on fish tier
+    const minZones = Math.min(4, targetFish.tier + 1); // T1: 2-3, T2: 3-4, T3: 4
+    const totalZones = Math.min(4, minZones + Math.floor(Math.random() * 2));
+    const prevSwimmers = (state.fishing && state.fishing.swimmers && state.fishing.swimmers.length)
+      ? state.fishing.swimmers
+      : spawnSwimmers();
+
+    state.phase = 'fishing';
+    state.fishing = {
+      stage: 'wait',
+      biteTimer: waitSec,
+      capture: 0,
+      tension: 0,
+      peakTension: 0,
+      tensionFloor: 0,
+      hits: 0,
+      penalties: 0,
+      totalZones,
+      redZoneWidth: rig.redZoneWidth,
+      zone: null,
+      inZone: false,
+      wasInZone: false,
+      vx: 58,
+      vy: 30,
+      wanderTimer: 0.6,
+      diveCooldown: 0.3,
+      redZoneCooldown: 0,
+      isPulling: false,
+      flashTimer: 0,
+      flashType: null,
+      targetFish,
+      hasBait: rig.hasBait,
+      hookX: 120,
+      hookY: 64,
+      lineSway: 0,
+      swimmers: prevSwimmers
+    };
+
+    Audio8Bit.splash();
+    $('panel-modal').classList.add('hidden');
+    $('bank-overlay').classList.add('hidden');
+    $('game-shell').classList.add('fishing-active');
+    $('fishing-overlay').classList.remove('hidden');
+    $('fish-alert-bar').classList.add('hidden');
+    $('btn-fish-cancel').disabled = false;
+    $('fish-title').textContent = rig.hasBait
+      ? `ICE HOLE (${getItemObj(state.equipped.bait).name})`
+      : 'ICE HOLE (BARE HOOK)';
+    syncFishingHeader();
+    $('fish-status').textContent = 'Line cast (-1% line dur)... waiting for a bite...';
+    syncFishingBars();
+    updateHUD();
+  }
+
+  function damageLinePct(pct) {
+    const dur = getCurrentLineDurability();
+    const loss = Math.max(1, Math.round(dur.max * (pct / 100)));
+    state.lineDurability[dur.line.id] = Math.max(0, dur.cur - loss);
+    return { cur: state.lineDurability[dur.line.id], max: dur.max, line: dur.line, loss };
+  }
+
+  function syncFishingHeader() {
+    const dur = getCurrentLineDurability();
+    const pct = Math.round((dur.cur / dur.max) * 100);
+    $('fish-line-dur').textContent = `LINE: ${pct}%`;
+    $('fish-qte-fails').textContent = `PENALTY: ${state.fishing.penalties}/${GAME_DATA.config.maxPenalties}`;
+  }
+
+  function failFishing(reason) {
+    const res = damageLinePct(6); // -6% line durability on fishing failure
+    syncFishingHeader();
+    endFishing(false, `${reason} (-6% line dur, now ${Math.round((res.cur / res.max) * 100)}%)`);
+  }
+
+  function recordPenalty(reason) {
+    const f = state.fishing;
+    f.penalties++;
+    f.flashTimer = 0.28;
+    f.flashType = 'miss';
+    Audio8Bit.fail();
+    damageLinePct(1); // -1% line durability per penalty
+    syncFishingHeader();
+
+    if (f.penalties >= GAME_DATA.config.maxPenalties) {
+      failFishing(`${reason} — ${GAME_DATA.config.maxPenalties}/${GAME_DATA.config.maxPenalties} penalties! Fish escaped!`);
+      return true;
+    }
+
+    $('fish-status').textContent = `${reason} (-1% line dur | PENALTY ${f.penalties}/${GAME_DATA.config.maxPenalties})`;
+    return false;
+  }
+
+  function updateFishing(dt) {
+    const f = state.fishing;
+
+    // Move background fish
+    f.swimmers.forEach((s) => {
+      s.x += s.speed * dt;
+      if (s.x < -18) s.x = 258;
+      if (s.x > 258) s.x = -18;
+    });
+
+    if (f.stage === 'wait') {
+      f.lineSway = Math.sin(tick * 0.055) * 14;
+      f.hookX = 120 + f.lineSway;
+      f.hookY = 64 + Math.cos(tick * 0.04) * 4;
+
+      f.biteTimer -= dt;
+      if (f.biteTimer <= 0) {
+        f.stage = 'hooked';
+        f.capture = 0;
+        f.tension = 0;
+        f.peakTension = 0;
+        f.tensionFloor = 0;
+        f.hits = 0;
+        f.penalties = 0;
+        f.diveCooldown = 0.3;
+        f.redZoneCooldown = 0;
+        f.isPulling = false;
+        spawnQteZone();
+        Audio8Bit.bite();
+        syncFishingHeader();
+        $('fish-status').textContent = `! BITE ! Hold [W]/[↑] to reel up • Tap [SPACE] in circle! (0/${f.totalZones})`;
+      }
+      return;
+    }
+
+    if (f.stage !== 'hooked' || !f.targetFish) return;
+
+    // stage === 'hooked' — Separate Keys: [W]/[↑] Reel Up toward Center, [SPACE] QTE Hit
+    if (f.flashTimer > 0) f.flashTimer -= dt;
+    if (f.diveCooldown > 0) f.diveCooldown -= dt;
+    if (f.redZoneCooldown > 0) f.redZoneCooldown -= dt;
+
+    const rig = getRigStats();
+    f.redZoneWidth = rig.redZoneWidth;
+    const diff = f.targetFish.difficulty;
+    // Hook upgrade directly slows fish movement speed (1.0 -> 0.85 -> 0.72 -> 0.58)
+    const baseSpeed = (72 + diff * 18) * rig.fishSpeedMult;
+
+    // Fish AI: prefers diving downward, then drifting left or right toward side red zones
+    f.wanderTimer -= dt;
+    if (f.wanderTimer <= 0) {
+      f.wanderTimer = 0.65 + Math.random() * 0.65;
+      const roll = Math.random();
+      const sideDir = f.hookX < 120 ? -1 : 1;
+      if (f.diveCooldown <= 0 && roll < 0.52) {
+        f.vx = (Math.random() < 0.7 ? sideDir : -sideDir) * baseSpeed * (0.55 + Math.random() * 0.4);
+        f.vy = baseSpeed * (0.45 + Math.random() * 0.45);
+      } else if (roll < 0.80) {
+        const dir = Math.random() < 0.5 ? -1 : 1;
+        f.vx = dir * baseSpeed * (0.7 + Math.random() * 0.3);
+        f.vy = (f.diveCooldown <= 0 ? 0.25 : -0.15) * baseSpeed;
+      } else if (f.zone) {
+        const ang = Math.atan2(f.zone.y - f.hookY, f.zone.x - f.hookX) + (Math.random() - 0.5) * 0.5;
+        f.vx = Math.cos(ang) * baseSpeed * 0.85;
+        f.vy = Math.sin(ang) * baseSpeed * 0.85;
+      }
+    }
+
+    // Gentle downward bias so fish naturally settles toward the bottom (bottom is SAFE)
+    if (!f.isPulling && f.diveCooldown <= 0) {
+      f.vy += (24 + diff * 8) * rig.fishSpeedMult * dt;
+    }
+
+    // Holding [W] / [↑] / [SHIFT] — Reel Upgrade Tiers:
+    // Lv.1: Pulls upward toward top ice hole (120, 42)
+    // Lv.2: Steers directly toward the active QTE circle
+    // Lv.3: Smart QTE guidance + velocity damping + 25% lower tension
+    // Lv.4: Precision QTE homing + smooth slowdown near circle + 45% lower tension
+    if (f.isPulling) {
+      if (state.stamina <= 0) {
+        f.isPulling = false;
+        $('fish-status').textContent = `OUT OF STAMINA! Eat fish in Cooler! (${f.hits}/${f.totalZones})`;
+      } else {
+        // Holding [W] drains 1 Stamina per second
+        state.stamina = Math.max(0, state.stamina - 1.0 * dt);
+        const mode = rig.pullMode;
+        const targetX = (mode >= 2 && f.zone) ? f.zone.x : 120;
+        const targetY = (mode >= 2 && f.zone) ? f.zone.y : 42;
+        const px = targetX - f.hookX;
+        const py = targetY - f.hookY;
+        const pd = Math.hypot(px, py) || 1;
+        const pullForce = 245 * rig.drag;
+
+        if (mode >= 3) {
+          // Dampen sideways thrashing for smoother, more controlled steering
+          const damp = Math.pow(mode >= 4 ? 0.22 : 0.45, dt);
+          f.vx *= damp;
+          f.vy *= damp;
+        }
+
+        // Lv.4 slows down smoothly inside/near the QTE circle so player can easily tap [SPACE]
+        const nearFactor = (mode >= 4 && f.zone && pd < f.zone.r * 1.1) ? 0.35 : 1.0;
+        f.vx += (px / pd) * pullForce * nearFactor * dt;
+        f.vy += (py / pd) * pullForce * nearFactor * dt;
+        f.diveCooldown = 0.6;
+
+        const tensionScale = mode >= 4 ? 0.55 : mode === 3 ? 0.75 : 1.0;
+        const tGain = (24 * diff * tensionScale) / rig.loadCap;
+        f.tension = Math.min(100, f.tension + tGain * dt);
+        // Once pulled, tension establishes a non-zero floor (e.g. 25-30% peak -> 10-12% floor) and never returns to 0%
+        f.peakTension = Math.max(f.peakTension || 0, f.tension);
+        f.tensionFloor = Math.max(f.tensionFloor || 0, Math.min(75, Math.max(8, f.peakTension * 0.4)));
+        const pullLabel = mode >= 2 ? 'GUIDING TO CIRCLE!' : 'REELING UP!';
+        $('fish-status').textContent = `${pullLabel} Tap [SPACE] in circle! (${f.hits}/${f.totalZones})`;
+        if (f.tension >= 100) {
+          failFishing('LINE SNAPPED from pulling too hard!');
+          return;
+        }
+      }
+    }
+    if (!f.isPulling) {
+      // Cool tension when not pulling, but never drop below the established non-zero tensionFloor
+      const floor = f.tensionFloor || 0;
+      f.tension = Math.max(floor, f.tension - (42 * (1 + (rig.pullMode - 1) * 0.15)) * dt);
+    }
+
+    // Clamp max fish speed
+    const maxSpd = baseSpeed * (f.isPulling ? 1.18 : 1.0);
+    const spd = Math.hypot(f.vx, f.vy) || 1;
+    if (spd > maxSpd) {
+      f.vx = (f.vx / spd) * maxSpd;
+      f.vy = (f.vy / spd) * maxSpd;
+    }
+
+    f.hookX += f.vx * dt;
+    f.hookY += f.vy * dt;
+
+    // Top ceiling under ice & SAFE sea floor at y = 112 (no bottom penalty!)
+    if (f.hookY < 32) {
+      f.hookY = 32;
+      f.vy = Math.abs(f.vy) * 0.5;
+    } else if (f.hookY > 112) {
+      f.hookY = 112;
+      f.vy = -Math.abs(f.vy) * 0.2;
+    }
+
+    // Dynamic Left & Right Red Danger Zones (shrunk by Fishing Line upgrade)
+    const redW = f.redZoneWidth;
+    if (f.hookX <= redW || f.hookX >= 240 - redW) {
+      const hitLeft = f.hookX <= redW;
+      if (f.redZoneCooldown <= 0) {
+        f.redZoneCooldown = 1.0;
+        f.hookX = hitLeft ? redW + 14 : 240 - redW - 14;
+        f.vx = hitLeft ? Math.abs(f.vx) * 0.75 + 24 : -(Math.abs(f.vx) * 0.75 + 24);
+        if (recordPenalty(hitLeft ? 'LEFT RED ZONE!' : 'RIGHT RED ZONE!')) return;
+      } else {
+        f.hookX = hitLeft ? redW + 2 : 240 - redW - 2;
+        f.vx = hitLeft ? Math.abs(f.vx) : -Math.abs(f.vx);
+      }
+    }
+
+    // Check QTE target circle overlap
+    if (f.zone) {
+      const d = Math.hypot(f.hookX - f.zone.x, f.hookY - f.zone.y);
+      const nowIn = d <= f.zone.r + 2;
+      if (f.wasInZone && !nowIn) {
+        f.wasInZone = false;
+        if (recordPenalty('MISSED WINDOW!')) return;
+      } else if (nowIn) {
+        f.wasInZone = true;
+      }
+      f.inZone = nowIn;
+    }
+
+    syncFishingBars();
+  }
+
+  function spawnQteZone() {
+    const f = state.fishing;
+    const rig = getRigStats();
+    // Rod Blank upgrade directly enlarges the QTE target circle (13 -> 17 -> 21 -> 26px)
+    const r = rig.qteRadius;
+    // Spawn near the center so reeling fish up from bottom-left / bottom-right guides it into the circle
+    let zx = 120, zy = 64;
+    for (let tries = 0; tries < 14; tries++) {
+      const cx = 84 + Math.random() * 72; // Centered horizontally (84..156)
+      const cy = 48 + Math.random() * 34; // Mid-upper water (48..82)
+      if (Math.hypot(cx - f.hookX, cy - f.hookY) >= 34) {
+        zx = cx; zy = cy; break;
+      }
+    }
+    f.zone = { x: zx, y: zy, r };
+    f.inZone = false;
+    f.wasInZone = false;
+  }
+
+  function syncTouchFishingButtons() {
+    const reelBtn = $('btn-touch-reel');
+    const qteBtn = $('btn-touch-qte');
+    if (!reelBtn || !qteBtn) return;
+    const hooked = state.phase === 'fishing' && state.fishing && state.fishing.stage === 'hooked';
+    reelBtn.disabled = !hooked || state.stamina <= 0;
+    qteBtn.disabled = !hooked;
+    reelBtn.classList.toggle('is-holding', !!(hooked && state.fishing.isPulling));
+    qteBtn.classList.toggle('ready-catch', !!(hooked && state.fishing.inZone));
+  }
+
+  function syncFishingBars() {
+    const f = state.fishing;
+    $('bar-capture').style.width = `${f.capture}%`;
+    $('bar-tension').style.width = `${f.tension}%`;
+    $('val-capture').textContent = `${Math.round(f.capture)}%`;
+    $('val-tension').textContent = `${Math.round(f.tension)}%`;
+    syncTouchFishingButtons();
+  }
+
+  // Pure QTE Tap ([SPACE]) — never confused with holding to reel!
+  function onFishingQteTap() {
+    if (state.phase !== 'fishing' || state.fishing.stage !== 'hooked') return;
+    const f = state.fishing;
+
+    if (f.inZone) {
+      f.hits++;
+      f.capture = Math.min(100, (f.hits / f.totalZones) * 100);
+      // Capture does NOT lower tension; each capture hit drains 3 Stamina
+      state.stamina = Math.max(0, state.stamina - 3);
+      f.flashTimer = 0.22;
+      f.flashType = 'hit';
+      Audio8Bit.bite();
+      syncFishingBars();
+      updateHUD();
+
+      if (f.hits >= f.totalZones) {
+        endFishing(true, `NICE QTE! Caught a ${f.targetFish.name} (Worth $${f.targetFish.price})!`);
+        return;
+      }
+      spawnQteZone();
+      $('fish-status').textContent = `HIT! (${f.hits}/${f.totalZones}) -3 STAM • Hold [W]/[↑] to steer fish!`;
+      return;
+    }
+
+    // Pressed [SPACE] outside the circle = QTE miss penalty
+    recordPenalty('QTE MISS! Pressed outside circle');
+  }
+
+  // Separate Reel/Pull Key ([W] / [↑] / [SHIFT])
+  function setFishingPull(active) {
+    if (state.phase !== 'fishing' || state.fishing.stage !== 'hooked') return;
+    if (active && state.stamina <= 0) {
+      state.fishing.isPulling = false;
+      return;
+    }
+    state.fishing.isPulling = active;
+  }
+
+  function endFishing(success, msg) {
+    const caughtFish = state.fishing && state.fishing.targetFish;
+    resetFishingIdleUI();
+
+    if (success && caughtFish) {
+      Audio8Bit.catchWin();
+      state.cooler.push(caughtFish.id);
+      state.stats.fishCaught++;
+    } else {
+      Audio8Bit.fail();
+    }
+
+    // If a cabin crisis or visitor arrived during fishing, immediately hand off to it!
+    const pending = state.activeCabinEvent;
+    state.activeCabinEvent = null;
+    if (pending === 'raid_hide') {
+      state.phase = 'raid_hide';
+      $('raid-banner-sub').textContent = 'CLICK EXPOSED GEAR & ICE HOLES TO HIDE!';
+      log('Exited fishing! Hide your exposed gear & ice holes NOW!');
+      updateHUD();
+      return;
+    } else if (pending === 'giant_hook' || pending === 'giant_crash') {
+      state.phase = pending;
+      syncGiantThreatButton();
+      log(pending === 'giant_hook' ? 'Exited fishing! Blast the Giant Hook [F]!' : 'Exited fishing! Blast the Giant Fish [F]!');
+      updateHUD();
+      return;
+    } else if (pending === 'buyer') {
+      startBuyerEncounter();
+      return;
+    }
+
+    state.phase = 'cabin';
+    log(msg);
+    updateHUD();
+    saveGame();
+  }
+
+  // =========================================================
+  // GIANT LEVIATHAN HOOK & CRASH EVENTS (YEAR 2 JUL-DEC)
+  // =========================================================
+  function syncGiantThreatButton() {
+    const btn = $('btn-shoot-hook');
+    const shells = state.inventory.item_shotgun_shell || 0;
+    const isCrash = state.phase === 'giant_crash' || state.activeCabinEvent === 'giant_crash';
+    const shotgunCost = getPrice(350);
+    const shellCost = getPrice(130);
+    if (state.phase === 'fishing') {
+      btn.disabled = true;
+      btn.textContent = 'PULL UP [ESC] FIRST!';
+    } else if (!state.upgrades.upg_shotgun) {
+      btn.disabled = true;
+      btn.textContent = `NEED SHOTGUN ($${shotgunCost})`;
+    } else if (shells <= 0) {
+      btn.disabled = true;
+      btn.textContent = `NO SHELLS ($${shellCost})`;
+    } else {
+      btn.disabled = false;
+      btn.textContent = isCrash ? `SHOOT FISH! [F] (${shells})` : `SHOOT HOOK! [F] (${shells})`;
+    }
+  }
+
+  function startGiantThreat(kind, whileFishing = false) {
+    const diff = getDiffConfig();
+    state.giantHookTriggeredThisMonth = true;
+    state.giantHookTimer = kind === 'giant_crash' ? diff.giantCrashSec : diff.giantHookSec;
+    if (whileFishing) {
+      state.activeCabinEvent = kind;
+    } else {
+      state.phase = kind;
+      $('panel-modal').classList.add('hidden');
+      $('bank-overlay').classList.add('hidden');
+    }
+    Audio8Bit.giantHook();
+
+    // Both Giant Hook & Giant Fish Crash damage the cabin structure!
+    const winCost = getPrice(GAME_DATA.config.windowRepairCost);
+    const wallCost = getPrice(GAME_DATA.config.wallRepairCost);
+    let dmgNote = '';
+    if (kind === 'giant_crash') {
+      if (!state.cabinDamage.windowBroken) {
+        state.cabinDamage.windowBroken = true;
+        dmgNote = ` Window smashed ($${winCost} to repair)!`;
+      } else if (!state.cabinDamage.wallBroken) {
+        state.cabinDamage.wallBroken = true;
+        dmgNote = ` Cabin wall smashed ($${wallCost} to repair)!`;
+      }
+      $('hook-banner-title').textContent = '! GIANT FISH CRASHED INTO CABIN !';
+      $('hook-banner-sub').textContent = whileFishing
+        ? 'EXIT FISHING [ESC] THEN BLAST IT WITH YOUR SHOTGUN!'
+        : 'Blast the Giant Fish with your Shotgun (1 shell) before it drags you out!';
+    } else {
+      if (!state.cabinDamage.wallBroken) {
+        state.cabinDamage.wallBroken = true;
+        dmgNote = ` Giant hook ripped the wall ($${wallCost} to repair)!`;
+      } else if (!state.cabinDamage.windowBroken) {
+        state.cabinDamage.windowBroken = true;
+        dmgNote = ` Giant hook shattered the window ($${winCost} to repair)!`;
+      }
+      $('hook-banner-title').textContent = '! GIANT FISH HOOK IN CABIN !';
+      $('hook-banner-sub').textContent = whileFishing
+        ? 'EXIT FISHING [ESC] THEN BLAST THE HOOK WITH YOUR SHOTGUN!'
+        : 'Shoot the giant hook (1 shell) before your cabin gets reeled under the ice!';
+    }
+
+    syncGiantThreatButton();
+    $('hook-timer').textContent = `${state.giantHookTimer.toFixed(1)}s`;
+    $('giant-hook-banner').classList.remove('hidden');
+
+    if (whileFishing) {
+      const bar = $('fish-alert-bar');
+      bar.textContent = kind === 'giant_crash'
+        ? '! GIANT FISH IN CABIN — PRESS [ESC] TO PULL UP & SHOOT !'
+        : '! GIANT HOOK IN CABIN — PRESS [ESC] TO PULL UP & SHOOT !';
+      bar.classList.remove('hidden');
+    }
+
+    log((kind === 'giant_crash' ? 'CRASH! A Giant Leviathan smashed into your cabin!' : 'GIANT HOOK IN THE CABIN!') + dmgNote);
+    updateHUD();
+  }
+
+  function updateGiantHook(dt) {
+    state.giantHookTimer -= dt;
+    $('hook-timer').textContent = `${Math.max(0, state.giantHookTimer).toFixed(1)}s`;
+    if (state.giantHookTimer <= 0) {
+      const wasCrash = state.phase === 'giant_crash' || state.activeCabinEvent === 'giant_crash';
+      $('giant-hook-banner').classList.add('hidden');
+      $('fish-alert-bar').classList.add('hidden');
+      state.activeCabinEvent = null;
+      Audio8Bit.gurgle();
+      const shotgunCost = getPrice(350);
+      const shellCost = getPrice(130);
+      triggerEnding(
+        wasCrash ? 'CABIN BREACHED!' : 'CABIN GOT FISHED!',
+        wasCrash
+          ? `A colossal Leviathan burst straight into your cabin and dragged you under the ice! Buy the Cabin Shotgun ($${shotgunCost}) + Shotgun Shells ($${shellCost}) to blast it back.`
+          : `A colossal Leviathan outside your window hooked your entire cabin and dragged it under the ice! Buy the Cabin Shotgun ($${shotgunCost}) + Shotgun Shells ($${shellCost}) to shoot the hook down.`
+      );
+    }
+  }
+
+  function shootGiantHook() {
+    if (state.phase !== 'giant_hook' && state.phase !== 'giant_crash') return;
+    const shotgunCost = getPrice(350);
+    const shellCost = getPrice(130);
+    if (!state.upgrades.upg_shotgun) {
+      Audio8Bit.fail();
+      log(`You have no Cabin Shotgun! Buy it in Cabin Upgrades ($${shotgunCost}).`);
+      return;
+    }
+    const shells = state.inventory.item_shotgun_shell || 0;
+    if (shells <= 0) {
+      Audio8Bit.fail();
+      log(`OUT OF AMMO! Buy Shotgun Shells ($${shellCost} each) in Shop -> Bait & Items!`);
+      return;
+    }
+    state.inventory.item_shotgun_shell--;
+    const wasCrash = state.phase === 'giant_crash';
+    Audio8Bit.shotgun();
+    $('giant-hook-banner').classList.add('hidden');
+    state.phase = 'cabin';
+    state.stats.hooksShot = (state.stats.hooksShot || 0) + 1;
+    log(wasCrash
+      ? `BOOM! Blasted the Giant Fish back out! (${state.inventory.item_shotgun_shell} shell(s) left — repair cabin damage in Shop!)`
+      : `BOOM! Blasted the Giant Hook off the cabin! (${state.inventory.item_shotgun_shell} shell(s) left — repair cabin damage in Shop!)`);
+    updateHUD();
+    saveGame();
+  }
+
+  // =========================================================
+  // SEASONAL EVENTS (WARDEN RAID vs. BUYER KNOCK)
+  // =========================================================
+  function startWardenRaidHide(whileFishing = false) {
+    if (whileFishing) {
+      state.activeCabinEvent = 'raid_hide';
+    } else {
+      state.phase = 'raid_hide';
+    }
+    let hideSec = GAME_DATA.config.raidHideSeconds; // 3.0s base
+    if (state.upgrades.upg_stash) hideSec += (GAME_DATA.config.looseFloorboardBonus || 2.0); // 5.0s with Loose Floorboard
+    if (state.buffs.quick_hands) hideSec += 2.5;
+    state.raidTimer = hideSec;
+
+    // ~35% chance of a silent NO-KNOCK surprise raid!
+    state.raidNoKnock = Math.random() < 0.35;
+
+    resetHiddenItems();
+    $('raid-banner-sub').textContent = whileFishing
+      ? 'PULL UP [ESC] FIRST, THEN CLICK GEAR TO HIDE!'
+      : 'CLICK EXPOSED GEAR & ICE HOLES TO HIDE!';
+    if (whileFishing) {
+      const bar = $('fish-alert-bar');
+      bar.textContent = state.raidNoKnock
+        ? '! NO-KNOCK RAID — PRESS [ESC] TO PULL UP & HIDE GEAR !'
+        : '! WARDEN RAID — PRESS [ESC] TO PULL UP & HIDE GEAR !';
+      bar.classList.remove('hidden');
+    }
+
+    if (!state.raidNoKnock) {
+      Audio8Bit.siren();
+      $('raid-banner-text').textContent = 'WARDEN APPROACHING! HIDE GEAR NOW!';
+      log('WARDEN APPROACHING! Click all flashing gear & ice holes to hide them!');
+    } else {
+      $('raid-banner-text').textContent = 'NO-KNOCK SURPRISE RAID! HIDE NOW!';
+      log('NO-KNOCK SURPRISE INSPECTION! Hide your gear & ice holes immediately!');
+    }
+    $('raid-banner').classList.remove('hidden');
+    updateHUD();
+  }
+
+  function getRequiredHideKeys() {
+    const keys = ['hole1', 'rodRack', 'bucket', 'baitBox'];
+    if (state.upgrades.upg_hole2) keys.push('hole2');
+    if (state.upgrades.upg_hole3) keys.push('hole3');
+    if (state.upgrades.upg_hole4) keys.push('hole4');
+    return keys;
+  }
+
+  function countUnhiddenItems() {
+    return getRequiredHideKeys().filter((k) => !state.hiddenItems[k]).length;
+  }
+
+  function updateRaidHide(dt) {
+    state.raidTimer -= dt;
+    $('raid-timer').textContent = `${Math.max(0, state.raidTimer).toFixed(1)}s`;
+    const allHidden = state.phase === 'raid_hide' && countUnhiddenItems() === 0;
+    if (state.raidTimer <= 0 || allHidden) {
+      $('raid-banner').classList.add('hidden');
+      resetFishingIdleUI();
+      state.activeCabinEvent = null;
+      startWardenInspection();
+    }
+  }
+
+  function startWardenInspection() {
+    const fishChance = state.year === 1 ? 0.45 : 0.55;
+    const isFish = Math.random() < fishChance;
+    const pool = isFish ? GAME_DATA.wardens.fishmen : GAME_DATA.wardens.humans;
+    const data = pool[Math.floor(Math.random() * pool.length)];
+
+    state.phase = 'encounter';
+    state.encounter = { kind: 'warden', isFish, data };
+
+    if (!state.raidNoKnock) Audio8Bit.knock();
+    renderEncounterModal();
+    updateHUD();
+  }
+
+  function startBuyerEncounter() {
+    const fishChance = state.year === 1 ? 0.45 : 0.55;
+    const isFish = Math.random() < fishChance;
+    const pool = isFish ? GAME_DATA.buyers.impostors : GAME_DATA.buyers.humans;
+    const data = pool[Math.floor(Math.random() * pool.length)];
+
+    state.phase = 'encounter';
+    state.encounter = { kind: 'buyer', isFish, data };
+
+    Audio8Bit.knock();
+    renderEncounterModal();
+    updateHUD();
+  }
+
+  function renderEncounterModal() {
+    const enc = state.encounter;
+    $('encounter-overlay').classList.remove('hidden');
+
+    if (enc.kind === 'warden') {
+      const leftOut = countUnhiddenItems();
+      $('enc-header').textContent = state.raidNoKnock ? 'NO-KNOCK INSPECTION!' : 'CLOSED SEASON INSPECTION';
+      $('enc-tag').textContent = leftOut === 0 ? 'CABIN CLEAN' : `${leftOut} ITEM(S) EXPOSED`;
+      $('enc-tag').className = 'hud-badge ' + (leftOut === 0 ? 'season-fish' : 'season-closed');
+      $('enc-clue-row').textContent = `BADGE: ${enc.data.badge}`;
+    } else {
+      $('enc-header').textContent = 'DOORSTEP FISH BUYER';
+      $('enc-tag').textContent = 'HUMAN OR FISH?';
+      $('enc-tag').className = 'hud-badge';
+      $('enc-clue-row').textContent = `PAYMENT OFFERED: ${enc.data.payment}`;
+    }
+
+    $('enc-name').textContent = enc.data.name;
+    $('enc-speech').textContent = enc.data.speech;
+
+    const hintEl = $('enc-hint');
+    if (state.buffs.sharp_eye) {
+      hintEl.classList.remove('hidden');
+      hintEl.textContent = enc.isFish
+        ? 'SHARP EYE: Something smells fishy... check their eyes, neck, or words!'
+        : 'SHARP EYE: Warm breath, normal eyes. Looks genuinely human.';
+      state.buffs.sharp_eye = false;
+    } else {
+      hintEl.classList.add('hidden');
+    }
+
+    const scanBtn = $('btn-peephole-scan');
+    const scanOut = $('enc-extra-scan');
+    scanOut.classList.add('hidden');
+    if (state.upgrades.upg_lens) {
+      scanBtn.classList.remove('hidden');
+      scanBtn.disabled = false;
+    } else {
+      scanBtn.classList.add('hidden');
+    }
+
+    const actionsEl = $('enc-actions');
+    actionsEl.innerHTML = '';
+    const chumCount = state.inventory.item_chum_bomb || 0;
+
+    if (enc.kind === 'warden') {
+      actionsEl.appendChild(makeBtn('LET INSPECT', 'primary', () => resolveWarden('inspect')));
+      const baitCount = getTotalBaitCount();
+      actionsEl.appendChild(makeBtn(
+        baitCount > 0 ? `OPEN BAIT BOX (${baitCount})` : 'OPEN BAIT BOX (SCRAPS)',
+        'warn',
+        () => resolveWarden('bait_box')
+      ));
+      if (chumCount > 0) {
+        actionsEl.appendChild(makeBtn(`THROW CHUM CAN (${chumCount})`, 'danger', () => resolveWarden('chum')));
+      }
+    } else {
+      actionsEl.appendChild(makeBtn('ACCEPT TRADE', 'primary', () => resolveBuyer('accept')));
+      actionsEl.appendChild(makeBtn('SLAM DOOR', 'danger', () => resolveBuyer('refuse')));
+      if (chumCount > 0) {
+        actionsEl.appendChild(makeBtn(`THROW CHUM CAN (${chumCount})`, 'warn', () => resolveBuyer('chum')));
+      }
+    }
+  }
+
+  function makeBtn(label, variant, onClick) {
+    const b = document.createElement('button');
+    b.className = `px-btn ${variant || ''}`.trim();
+    b.textContent = label;
+    b.addEventListener('click', () => {
+      Audio8Bit.click();
+      onClick();
+    });
+    return b;
+  }
+
+  // Stink Chum Can on a Fish-Man: 100% turns into sellable Captive Fish-Man ($140) + 45% recruits +1 Helper!
+  function applyChumToFishMan(name) {
+    Audio8Bit.catchWin();
+    state.stats.impostorsFoiled++;
+    state.cooler.push('fish_man_catch');
+    state.stats.fishCaught++;
+    let helperMsg = '';
+    if (Math.random() < GAME_DATA.config.helperRecruitChance) {
+      state.fishHelpers = (state.fishHelpers || 0) + 1;
+      helperMsg = ` BONUS: Recruited a Fish-Man Helper (Total: ${state.fishHelpers}) to fish your extra ice holes!`;
+    }
+    state.phase = 'cabin';
+    resetHiddenItems();
+    log(`CHUM HIT! ${name} turned into a Captive Fish-Man ($140) in your Cooler!${helperMsg}`);
+    updateHUD();
+    saveGame();
+  }
+
+  function resolveWarden(action) {
+    const enc = state.encounter;
+    $('encounter-overlay').classList.add('hidden');
+    state.encounter = null;
+
+    if (action === 'chum') {
+      state.inventory.item_chum_bomb--;
+      if (enc.isFish) {
+        applyChumToFishMan(enc.data.name);
+        return;
+      } else {
+        Audio8Bit.fail();
+        triggerEnding(
+          'BUSTED BY THE WARDENS',
+          'You threw illegal Stink Chum right at a real Game Warden during Closed Season! You were arrested on the spot.'
+        );
+        return;
+      }
+    }
+
+    if (action === 'bait_box') {
+      consumeAnyBait();
+      if (enc.isFish) {
+        Audio8Bit.gurgle();
+        state.stats.impostorsFoiled++;
+        state.phase = 'cabin';
+        log('It WAS a Fish-Man! It lunged at the bait, devoured it, and fled into the snow!');
+        resetHiddenItems();
+        updateHUD();
+        saveGame();
+        return;
+      } else {
+        Audio8Bit.fail();
+        triggerEnding(
+          'BUSTED BY THE WARDENS',
+          'You opened illegal fishing bait right in front of a real Game Warden during Closed Season! You were arrested on the spot.'
+        );
+        return;
+      }
+    }
+
+    if (enc.isFish) {
+      Audio8Bit.gurgle();
+      triggerEnding(
+        'YOU GOT FISHED',
+        `${enc.data.name} tore off the fake uniform and dragged you straight down your own ice hole!`
+      );
+      return;
+    }
+
+    const exposed = countUnhiddenItems();
+    resetHiddenItems();
+    state.phase = 'cabin';
+
+    if (exposed === 0) {
+      Audio8Bit.coins();
+      state.stats.wardensPassed++;
+      log(`${enc.data.name} found nothing illegal and left. Phew!`);
+    } else {
+      Audio8Bit.fail();
+      state.strikes++;
+      const fine = 40;
+      if (state.strikes >= GAME_DATA.config.maxStrikes || state.cash < fine) {
+        triggerEnding(
+          'BUSTED BY THE WARDENS',
+          `${enc.data.name} caught ${exposed} exposed item(s). With ${state.strikes} strike(s) and $${state.cash} left, you were arrested.`
+        );
+        return;
+      }
+      state.cash -= fine;
+      log(`CAUGHT! ${exposed} item(s) exposed! Paid $${fine} fine (${state.strikes}/${GAME_DATA.config.maxStrikes} strikes).`);
+    }
+
+    updateHUD();
+    saveGame();
+  }
+
+  function resolveBuyer(action) {
+    const enc = state.encounter;
+    $('encounter-overlay').classList.add('hidden');
+    state.encounter = null;
+
+    if (action === 'chum') {
+      state.inventory.item_chum_bomb--;
+      if (enc.isFish) {
+        applyChumToFishMan(enc.data.name);
+        return;
+      } else {
+        Audio8Bit.fail();
+        state.phase = 'cabin';
+        log(`Oops! ${enc.data.name} was a real human! They gagged at the Stink Chum and ran off.`);
+        updateHUD();
+        saveGame();
+        return;
+      }
+    }
+
+    if (action === 'accept') {
+      if (enc.isFish) {
+        Audio8Bit.gurgle();
+        triggerEnding(
+          'YOU GOT FISHED',
+          `You opened the door for ${enc.data.name}. Wet fins burst out of the coat and pulled you under the ice!`
+        );
+        return;
+      }
+      Audio8Bit.coins();
+      state.phase = 'cabin';
+      if (state.cooler.length > 0) {
+        let bestIdx = 0;
+        let bestPrice = 0;
+        state.cooler.forEach((fid, idx) => {
+          const p = getFishObj(fid).price;
+          if (p > bestPrice) { bestPrice = p; bestIdx = idx; }
+        });
+        const soldId = state.cooler.splice(bestIdx, 1)[0];
+        const fish = getFishObj(soldId);
+        const payout = fish.price + 12;
+        state.cash += payout;
+        state.stats.fishSalesEarned = (state.stats.fishSalesEarned || 0) + payout;
+        log(`Sold ${fish.name} to ${enc.data.name} for $${payout} (+$12 buyer bonus)!`);
+      } else {
+        state.cash += 15;
+        log(`${enc.data.name} left a $15 deposit for your next fresh catch!`);
+      }
+    } else {
+      state.phase = 'cabin';
+      Audio8Bit.click(); // Normal neutral sound when refusing any visitor at the door
+      if (enc.isFish) {
+        state.stats.impostorsFoiled++;
+        log(`Good eye! ${enc.data.name} was turned away from your door.`);
+      } else {
+        log(`${enc.data.name} seemed confused and walked away. Missed a safe sale.`);
+      }
+    }
+
+    updateHUD();
+    saveGame();
+  }
+
+  function resetHiddenItems() {
+    Object.keys(state.hiddenItems).forEach((k) => { state.hiddenItems[k] = false; });
+  }
+
+  function triggerEnding(title, desc) {
+    state.phase = 'ending';
+    state.activeCabinEvent = null;
+    clearSave();
+    $('game-shell').classList.remove('fishing-active');
+    $('raid-banner').classList.add('hidden');
+    $('giant-hook-banner').classList.add('hidden');
+    $('fishing-overlay').classList.add('hidden');
+    $('fish-alert-bar').classList.add('hidden');
+    $('encounter-overlay').classList.add('hidden');
+    $('panel-modal').classList.add('hidden');
+    $('bank-overlay').classList.add('hidden');
+
+    const diff = getDiffConfig();
+    const mName = GAME_DATA.config.monthNames[state.month] || '';
+    const modeLine = `Mode: ${diff.label}${state.endlessMode ? ' (ENDLESS ∞)' : ' (2-YEAR)'} | Reached: Y${state.year} ${mName} (${getAbsMonth()} mo)`;
+    const fullDesc = `${desc}\n${modeLine}`;
+    $('sum-title').textContent = title;
+    $('sum-body').innerHTML = fullDesc.split('\n').map((l) => `<div>${l}</div>`).join('');
+    const act = $('sum-actions');
+    act.innerHTML = '';
+    act.appendChild(makeBtn('PLAY AGAIN', 'primary', startNewRun));
+    act.appendChild(makeBtn('TITLE / MODE', '', () => {
+      Audio8Bit.click();
+      state.phase = 'title';
+      $('summary-screen').classList.add('hidden');
+      $('hud-bar').classList.add('hidden');
+      $('bottom-dock').classList.add('hidden');
+      $('title-screen').classList.remove('hidden');
+      $('btn-continue').classList.add('hidden');
+      updateTitleSetupUI();
+    }));
+    $('summary-screen').classList.remove('hidden');
+    updateHUD();
+  }
+
+  // =========================================================
+  // MINECRAFT-STYLE 5-SLOT WORKBENCH, SHOP & COOLER
+  // =========================================================
+  function openPanel(mode) {
+    if (state.phase !== 'cabin') return;
+    Audio8Bit.click();
+    currentPanelTab = mode;
+    $('panel-modal').classList.remove('hidden');
+    renderPanel();
+  }
+
+  function renderWorkbench(bodyEl) {
+    const rig = getRigStats();
+    const dur = getCurrentLineDurability();
+    const slotDefs = [
+      { key: 'rodBlanks', eqKey: 'rodBlank', label: 'ROD BLANK' },
+      { key: 'reels', eqKey: 'reel', label: 'REEL' },
+      { key: 'lines', eqKey: 'line', label: 'FISHING LINE' },
+      { key: 'hooks', eqKey: 'hook', label: 'HOOK' }
+    ];
+
+    const wrap = document.createElement('div');
+    wrap.className = 'wb-layout';
+
+    // Left: 8-bit Pixel Fishing Rod Diagram with 4 Arrows + 4 Clickable Part Pills
+    const diagWrap = document.createElement('div');
+    diagWrap.className = 'wb-diagram-wrap';
+
+    const rodCanvas = document.createElement('canvas');
+    rodCanvas.id = 'wb-rod-canvas';
+    rodCanvas.width = 220;
+    rodCanvas.height = 150;
+    const tiers = {
+      rodBlanks: getGearObj('rodBlanks', state.equipped.rodBlank).tier,
+      reels: getGearObj('reels', state.equipped.reel).tier,
+      lines: getGearObj('lines', state.equipped.line).tier,
+      hooks: getGearObj('hooks', state.equipped.hook).tier
+    };
+    Sprites8Bit.drawRodDiagram(rodCanvas, tiers, selectedWbSlot);
+    diagWrap.appendChild(rodCanvas);
+
+    const pills = document.createElement('div');
+    pills.className = 'wb-part-pills';
+    slotDefs.forEach((s) => {
+      const eq = getGearObj(s.key, state.equipped[s.eqKey]);
+      const p = document.createElement('div');
+      p.className = 'wb-pill' + (selectedWbSlot === s.key ? ' selected' : '');
+      const extra = s.key === 'lines' ? ` (${Math.round((dur.cur / dur.max) * 100)}%)` : '';
+      p.innerHTML = `<div class="wb-pill-label">${s.label} &bull; LV.${eq.tier}</div><div class="wb-pill-val">${eq.name}${extra}</div>`;
+      p.addEventListener('click', () => {
+        Audio8Bit.click();
+        selectedWbSlot = s.key;
+        renderPanel();
+      });
+      pills.appendChild(p);
+    });
+    diagWrap.appendChild(pills);
+
+    // Right: Combined 4-Part Stats + Repair + Selected Part Details + Active Bait
+    const side = document.createElement('div');
+    side.className = 'wb-side';
+
+    const pullDesc = ['', 'Upward Pull', 'QTE Guide', 'Smart Control', 'Precision Lock'][rig.pullMode] || 'Upward Pull';
+    const statsBox = document.createElement('div');
+    statsBox.className = 'wb-stats-box';
+    statsBox.innerHTML = `
+      <div class="wb-stats-title">4-PART ROD STATS</div>
+      <div>QTE Circle Radius: <b>${rig.qteRadius}px</b></div>
+      <div>[W] Pull Control: <b>${pullDesc} (LV.${rig.pullMode})</b></div>
+      <div>Side Red Zones: <b>${rig.redZoneWidth}px</b> | Line Dur: <b>${Math.round((dur.cur / dur.max) * 100)}%</b></div>
+      <div>Fish Speed: <b>${Math.round(rig.fishSpeedMult * 100)}%</b> | Max Fish: <b>T${rig.fishTier}</b></div>`;
+    side.appendChild(statsBox);
+
+    if (dur.cur < dur.max) {
+      const kits = state.inventory.item_line_kit || 0;
+      const repBtn = makeBtn(
+        kits > 0 ? `REPAIR LINE (${kits} KIT)` : 'BUY LINE REPAIR KIT IN SHOP',
+        'warn small',
+        () => {
+          if (kits <= 0) return;
+          state.inventory.item_line_kit--;
+          state.lineDurability[dur.line.id] = dur.max;
+          Audio8Bit.cook();
+          log(`Repaired ${dur.line.name} to 100%!`);
+          renderPanel();
+          saveGame();
+        }
+      );
+      if (kits <= 0) repBtn.disabled = true;
+      side.appendChild(repBtn);
+    }
+
+    // Selected part detail + quick upgrade link (auto-equipped on upgrade)
+    const selDef = slotDefs.find((s) => s.key === selectedWbSlot) || slotDefs[0];
+    const eqObj = getGearObj(selDef.key, state.equipped[selDef.eqKey]);
+    const invWrap = document.createElement('div');
+    invWrap.className = 'wb-inventory-grid';
+
+    const invHeading = document.createElement('div');
+    invHeading.className = 'wb-stats-title';
+    invHeading.textContent = `SELECTED: ${selDef.label}`;
+    invWrap.appendChild(invHeading);
+
+    const curRow = document.createElement('div');
+    curRow.className = 'item-row';
+    const curLeft = document.createElement('div');
+    curLeft.className = 'item-left';
+    curLeft.appendChild(makeShopIcon(eqObj.icon, eqObj.tier));
+    const curInfo = document.createElement('div');
+    curInfo.className = 'item-info';
+    curInfo.innerHTML = `<div class="item-name">${eqObj.name} <span class="tier-tag tier-${eqObj.tier}">LV.${eqObj.tier}</span></div><div class="item-meta">${eqObj.desc}</div>`;
+    curLeft.appendChild(curInfo);
+    curRow.appendChild(curLeft);
+    invWrap.appendChild(curRow);
+
+    // Active Bait selector
+    const baitHeading = document.createElement('div');
+    baitHeading.className = 'wb-stats-title';
+    baitHeading.style.marginTop = '6px';
+    baitHeading.textContent = 'ACTIVE BAIT';
+    invWrap.appendChild(baitHeading);
+
+    GAME_DATA.items.filter((i) => i.category === 'bait').forEach((b) => {
+      const qty = state.inventory[b.id] || 0;
+      const isEq = state.equipped.bait === b.id;
+      const row = document.createElement('div');
+      row.className = 'item-row';
+
+      const left = document.createElement('div');
+      left.className = 'item-left';
+      left.appendChild(makeShopIcon(b.icon, b.tier));
+      const info = document.createElement('div');
+      info.className = 'item-info';
+      info.innerHTML = `<div class="item-name">${b.name} (x${qty})</div>`;
+      left.appendChild(info);
+
+      const act = document.createElement('div');
+      act.className = 'item-actions';
+      const btn = makeBtn(isEq ? 'ACTIVE' : 'USE', isEq ? 'primary small' : 'small', () => {
+        state.equipped.bait = b.id;
+        renderPanel();
+        saveGame();
+      });
+      if (isEq) btn.disabled = true;
+      act.appendChild(btn);
+
+      row.appendChild(left);
+      row.appendChild(act);
+      invWrap.appendChild(row);
+    });
+
+    side.appendChild(invWrap);
+    wrap.appendChild(diagWrap);
+    wrap.appendChild(side);
+    bodyEl.appendChild(wrap);
+  }
+
+  function makeShopIcon(iconKey, tier, color) {
+    const c = document.createElement('canvas');
+    c.width = 24;
+    c.height = 24;
+    c.className = 'item-icon-canvas';
+    Sprites8Bit.drawItemIcon(c, iconKey, tier || 1, color || null);
+    return c;
+  }
+
+  function renderPanel() {
+    const titleEl = $('panel-title');
+    const tabsEl = $('panel-tabs');
+    const bodyEl = $('panel-content');
+    tabsEl.innerHTML = '';
+    bodyEl.innerHTML = '';
+
+    if (currentPanelTab === 'rig') {
+      titleEl.textContent = 'ROD WORKBENCH (AUTO-EQUIPPED)';
+      renderWorkbench(bodyEl);
+      return;
+    }
+
+    if (currentPanelTab === 'shop_gear' || currentPanelTab === 'shop_items' || currentPanelTab === 'shop_cabin') {
+      titleEl.textContent = `CABIN CATALOG ($${state.cash})`;
+      tabsEl.appendChild(makeBtn('UPGRADE ROD (LV.1-4)', currentPanelTab === 'shop_gear' ? 'primary small' : 'small', () => { currentPanelTab = 'shop_gear'; renderPanel(); }));
+      tabsEl.appendChild(makeBtn('BAIT & ITEMS', currentPanelTab === 'shop_items' ? 'primary small' : 'small', () => { currentPanelTab = 'shop_items'; renderPanel(); }));
+      tabsEl.appendChild(makeBtn('CABIN UPGRADES', currentPanelTab === 'shop_cabin' ? 'primary small' : 'small', () => { currentPanelTab = 'shop_cabin'; renderPanel(); }));
+
+      if (currentPanelTab === 'shop_gear') {
+        // Strict sequential upgrades: LV.1 -> LV.2 -> LV.3 -> LV.4 (cannot skip tiers!)
+        const slotMeta = [
+          { slot: 'rodBlanks', eqKey: 'rodBlank', label: 'ROD BLANK (QTE SIZE)' },
+          { slot: 'reels', eqKey: 'reel', label: 'REEL (PULL CONTROL)' },
+          { slot: 'lines', eqKey: 'line', label: 'FISHING LINE (RED ZONE)' },
+          { slot: 'hooks', eqKey: 'hook', label: 'HOOK (FISH SPEED)' }
+        ];
+
+        slotMeta.forEach(({ slot, eqKey, label }) => {
+          const list = GAME_DATA.gear[slot];
+          const curObj = getGearObj(slot, state.equipped[eqKey]);
+          const nextObj = list.find((g) => g.tier === curObj.tier + 1);
+
+          const row = document.createElement('div');
+          row.className = 'item-row';
+
+          const left = document.createElement('div');
+          left.className = 'item-left';
+          const showObj = nextObj || curObj;
+          left.appendChild(makeShopIcon(showObj.icon, showObj.tier));
+
+          const info = document.createElement('div');
+          info.className = 'item-info';
+          if (nextObj) {
+            info.innerHTML = `
+              <div class="item-name">[${label}] ${curObj.name} &rarr; ${nextObj.name} <span class="tier-tag tier-${nextObj.tier}">LV.${nextObj.tier}</span></div>
+              <div class="item-meta">Current: LV.${curObj.tier} &bull; Next: ${nextObj.desc}</div>`;
+          } else {
+            info.innerHTML = `
+              <div class="item-name">[${label}] ${curObj.name} <span class="tier-tag tier-4">MAX LV.4</span></div>
+              <div class="item-meta">Fully upgraded! ${curObj.desc}</div>`;
+          }
+          left.appendChild(info);
+
+          const act = document.createElement('div');
+          act.className = 'item-actions';
+          if (nextObj) {
+            const cost = getPrice(nextObj.price);
+            const btn = makeBtn(`UPGRADE $${cost}`, 'primary', () => {
+              if (state.cash < cost) return Audio8Bit.fail();
+              state.cash -= cost;
+              if (!state.ownedGear[slot].includes(nextObj.id)) state.ownedGear[slot].push(nextObj.id);
+              state.equipped[eqKey] = nextObj.id; // Auto-equip on upgrade
+              if (slot === 'lines') state.lineDurability[nextObj.id] = nextObj.maxDurability;
+              Audio8Bit.coins();
+              log(`Upgraded ${label} to ${nextObj.name} (LV.${nextObj.tier})!`);
+              updateHUD();
+              renderPanel();
+              saveGame();
+            });
+            if (state.cash < cost) btn.disabled = true;
+            act.appendChild(btn);
+          } else {
+            const btn = makeBtn('MAXED', '', () => {});
+            btn.disabled = true;
+            act.appendChild(btn);
+          }
+
+          row.appendChild(left);
+          row.appendChild(act);
+          bodyEl.appendChild(row);
+        });
+      } else if (currentPanelTab === 'shop_items') {
+        GAME_DATA.items.forEach((it) => {
+          const qty = state.inventory[it.id] || 0;
+          const row = document.createElement('div');
+          row.className = 'item-row';
+
+          const left = document.createElement('div');
+          left.className = 'item-left';
+          left.appendChild(makeShopIcon(it.icon, it.tier));
+          const info = document.createElement('div');
+          info.className = 'item-info';
+          info.innerHTML = `<div class="item-name">${it.name} (Owned: ${qty})</div><div class="item-meta">${it.desc} (+${it.qtyPerBuy} per buy)</div>`;
+          left.appendChild(info);
+
+          const act = document.createElement('div');
+          act.className = 'item-actions';
+          const cost = getPrice(it.price);
+          const btn = makeBtn(`BUY $${cost}`, 'primary', () => {
+            if (state.cash < cost) return Audio8Bit.fail();
+            state.cash -= cost;
+            state.inventory[it.id] = (state.inventory[it.id] || 0) + it.qtyPerBuy;
+            Audio8Bit.coins();
+            updateHUD();
+            renderPanel();
+            saveGame();
+          });
+          if (state.cash < cost) btn.disabled = true;
+          act.appendChild(btn);
+
+          row.appendChild(left);
+          row.appendChild(act);
+          bodyEl.appendChild(row);
+        });
+      } else {
+        // Urgent Cabin Damage Repair Rows (scaled by difficulty)
+        const dmgList = [
+          { key: 'windowBroken', name: 'Repair Smashed Window', cost: getPrice(GAME_DATA.config.windowRepairCost), desc: 'Fixes shattered glass & stops icy cold draft (+8 cold drain/mo).' },
+          { key: 'wallBroken', name: 'Repair Smashed Wall', cost: getPrice(GAME_DATA.config.wallRepairCost), desc: 'Rebuilds smashed cabin planks & stops icy cold draft (+8 cold drain/mo).' }
+        ];
+        dmgList.forEach((d) => {
+          if (!state.cabinDamage || !state.cabinDamage[d.key]) return;
+          const row = document.createElement('div');
+          row.className = 'item-row';
+          row.style.borderColor = '#ff6b6b';
+          const left = document.createElement('div');
+          left.className = 'item-left';
+          left.appendChild(makeShopIcon('wood', 3));
+          const info = document.createElement('div');
+          info.className = 'item-info';
+          info.innerHTML = `<div class="item-name" style="color:#ff9999">! ${d.name}</div><div class="item-meta">${d.desc}</div>`;
+          left.appendChild(info);
+          const act = document.createElement('div');
+          act.className = 'item-actions';
+          const btn = makeBtn(`REPAIR $${d.cost}`, 'danger', () => {
+            if (state.cash < d.cost) return Audio8Bit.fail();
+            state.cash -= d.cost;
+            state.cabinDamage[d.key] = false;
+            Audio8Bit.cook();
+            log(`Repaired cabin (${d.name}) for $${d.cost}!`);
+            updateHUD();
+            renderPanel();
+            saveGame();
+          });
+          if (state.cash < d.cost) btn.disabled = true;
+          act.appendChild(btn);
+          row.appendChild(left);
+          row.appendChild(act);
+          bodyEl.appendChild(row);
+        });
+
+        GAME_DATA.upgrades.forEach((u) => {
+          const owned = !!state.upgrades[u.id];
+          const locked = !!(u.requires && !state.upgrades[u.requires]);
+          const row = document.createElement('div');
+          row.className = 'item-row';
+
+          const left = document.createElement('div');
+          left.className = 'item-left';
+          left.appendChild(makeShopIcon(u.icon, u.tier));
+          const info = document.createElement('div');
+          info.className = 'item-info';
+          info.innerHTML = `<div class="item-name">${u.name}</div><div class="item-meta">${u.desc}</div>`;
+          left.appendChild(info);
+
+          const act = document.createElement('div');
+          act.className = 'item-actions';
+          const cost = getPrice(u.price);
+          const label = owned ? 'INSTALLED' : locked ? 'LOCKED' : `BUILD $${cost}`;
+          const btn = makeBtn(label, (owned || locked) ? '' : 'primary', () => {
+            if (locked || state.cash < cost) return Audio8Bit.fail();
+            state.cash -= cost;
+            state.upgrades[u.id] = true;
+            if (u.id === 'upg_shotgun') {
+              state.inventory.item_shotgun_shell = (state.inventory.item_shotgun_shell || 0) + 1;
+            }
+            Audio8Bit.coins();
+            log(u.id === 'upg_shotgun'
+              ? `Installed Cabin Shotgun (+1 free shell loaded)! Buy extra shells ($${getPrice(130)}) in Bait & Items.`
+              : `Installed ${u.name} in your cabin!`);
+            updateHUD();
+            renderPanel();
+            saveGame();
+          });
+          if (owned || locked || state.cash < cost) btn.disabled = true;
+          act.appendChild(btn);
+
+          row.appendChild(left);
+          row.appendChild(act);
+          bodyEl.appendChild(row);
+        });
+      }
+    } else if (currentPanelTab === 'cooler') {
+      titleEl.textContent = `COOLER & SUPPLIES (${state.cooler.length} FISH)`;
+
+      const woodQty = state.inventory.item_firewood || 0;
+      if (woodQty > 0) {
+        const wRow = document.createElement('div');
+        wRow.className = 'item-row';
+        wRow.innerHTML = `
+          <div class="item-info">
+            <div class="item-name">Dry Firewood (x${woodQty})</div>
+            <div class="item-meta">Burn to restore +35% Warmth.</div>
+          </div>
+          <div class="item-actions"></div>`;
+        wRow.querySelector('.item-actions').appendChild(
+          makeBtn('BURN (+35% TEMP)', 'warn', () => {
+            state.inventory.item_firewood--;
+            state.warmth = Math.min(100, state.warmth + 35);
+            Audio8Bit.cook();
+            updateHUD();
+            renderPanel();
+            saveGame();
+          })
+        );
+        bodyEl.appendChild(wRow);
+      }
+
+      if (state.cooler.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'item-row';
+        empty.textContent = 'Your fish cooler is empty. Drop a line in the ice hole!';
+        bodyEl.appendChild(empty);
+      } else {
+        state.cooler.forEach((fid, idx) => {
+          const f = getFishObj(fid);
+          const row = document.createElement('div');
+          row.className = 'item-row';
+          row.innerHTML = `
+            <div class="item-info">
+              <div class="item-name">${f.name} ($${f.price})</div>
+              <div class="item-meta">Grill Buff: ${f.buffText}</div>
+            </div>
+            <div class="item-actions"></div>`;
+          const act = row.querySelector('.item-actions');
+
+          act.appendChild(makeBtn(`SELL $${f.price}`, 'primary small', () => {
+            state.cooler.splice(idx, 1);
+            state.cash += f.price;
+            state.stats.fishSalesEarned = (state.stats.fishSalesEarned || 0) + f.price;
+            Audio8Bit.coins();
+            log(`Sold ${f.name} for $${f.price}.`);
+            updateHUD();
+            renderPanel();
+            saveGame();
+          }));
+
+          const hasFireplace = !!state.upgrades.upg_fireplace;
+          const eatBtn = makeBtn(
+            hasFireplace ? `GRILL & EAT (+${f.stamina} STAM)` : 'EAT RAW (+12 STAM)',
+            'warn small',
+            () => {
+              state.cooler.splice(idx, 1);
+              if (hasFireplace) {
+                state.warmth = Math.min(100, state.warmth + f.warmth);
+                state.stamina = Math.min(100, state.stamina + f.stamina);
+                if (f.buffId) state.buffs[f.buffId] = true;
+                Audio8Bit.cook();
+                log(`Grilled & ate ${f.name}! (+${f.stamina} STAM, +${f.warmth} TEMP, ${f.buffText})`);
+              } else {
+                state.stamina = Math.min(100, state.stamina + 12);
+                Audio8Bit.click();
+                log(`Ate raw ${f.name} (+12 STAM). Build Brick Fireplace to grill for full stamina & warmth!`);
+              }
+              updateHUD();
+              renderPanel();
+              saveGame();
+            }
+          );
+          act.appendChild(eatBtn);
+
+          bodyEl.appendChild(row);
+        });
+      }
+    }
+  }
+
+  // =========================================================
+  // INPUT HANDLERS
+  // =========================================================
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const rect = canvas.getBoundingClientRect();
+    const cx = ((e.clientX - rect.left) / rect.width) * canvas.width;
+    const cy = ((e.clientY - rect.top) / rect.height) * canvas.height;
+    const isTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
+
+    const hit = (box, pad = 0) => cx >= box.x - pad && cx <= box.x + box.w + pad && cy >= box.y - pad && cy <= box.y + box.h + pad;
+    const H = Sprites8Bit.HOTSPOTS;
+
+    if (state.phase === 'giant_hook' || state.phase === 'giant_crash') {
+      if (hit(H.giantHook, isTouch ? 12 : 0)) shootGiantHook();
+      return;
+    }
+
+    if (state.phase === 'raid_hide') {
+      const raidPad = isTouch ? 10 : 0;
+      getRequiredHideKeys().forEach((k) => {
+        if (!state.hiddenItems[k] && hit(H[k], raidPad)) {
+          state.hiddenItems[k] = true;
+          Audio8Bit.hide();
+          const rem = countUnhiddenItems();
+          log(rem > 0 ? `Hidden! ${rem} item(s) left to hide!` : 'All gear hidden! Ready for inspection!');
+        }
+      });
+      return;
+    }
+
+    if (state.phase !== 'cabin') return;
+    const p = isTouch ? 5 : 0;
+
+    if (hit(H.clock, p)) {
+      state.timePaused = !state.timePaused;
+      Audio8Bit.click();
+      updateHUD();
+      log(state.timePaused ? 'Time PAUSED. Tap the wall clock again to resume.' : 'Time RESUMED!');
+      saveGame();
+    } else if (hit(H.bankFlyer, p)) {
+      openBankParchment();
+    } else if ((hit(H.window, p) && state.cabinDamage?.windowBroken) || (hit(H.brokenWall, p) && state.cabinDamage?.wallBroken)) {
+      openPanel('shop_cabin');
+    } else if (hit(H.hole1, p)) startFishing();
+    else if (hit(H.fireplace, p) && state.upgrades.upg_fireplace) openPanel('cooler');
+    else if (hit(H.rodRack, p)) openPanel('rig');
+    else if (hit(H.baitBox, p)) openPanel('shop_items');
+    else if (hit(H.bucket, p)) openPanel('cooler');
+  });
+
+  // =========================================================
+  // ICE LAKE BANK PARCHMENT LOAN MODAL ($150, +$15/MONTH)
+  // =========================================================
+  function openBankParchment() {
+    if (state.phase !== 'cabin') return;
+    Audio8Bit.click();
+    $('panel-modal').classList.add('hidden');
+    $('bank-overlay').classList.remove('hidden');
+    renderBankParchment();
+  }
+
+  function renderBankParchment() {
+    const statusEl = $('bank-status');
+    const actEl = $('bank-actions');
+    actEl.innerHTML = '';
+
+    const cd = GAME_DATA.config.bankLoanCooldownMonths || 8;
+    const monthsSince = getAbsMonth() - (state.lastLoanAbsMonth ?? -99);
+    const cdLeft = Math.max(0, cd - monthsSince);
+
+    if (state.bankLoan <= 0) {
+      statusEl.textContent = cdLeft > 0
+        ? `CURRENT DEBT: $0 (NEXT LOAN IN ${cdLeft} MO)`
+        : 'CURRENT DEBT: $0 (CLEAR)';
+      const borrowBtn = document.createElement('button');
+      borrowBtn.className = 'parchment-btn';
+      borrowBtn.textContent = cdLeft > 0
+        ? `COOLDOWN (${cdLeft} MO LEFT)`
+        : `BORROW $${GAME_DATA.config.bankLoanAmount}`;
+      borrowBtn.disabled = cdLeft > 0;
+      borrowBtn.addEventListener('click', () => {
+        if (cdLeft > 0) return Audio8Bit.fail();
+        state.cash += GAME_DATA.config.bankLoanAmount;
+        state.bankLoan = GAME_DATA.config.bankLoanAmount;
+        state.lastLoanAbsMonth = getAbsMonth();
+        Audio8Bit.coins();
+        log(`Borrowed $${GAME_DATA.config.bankLoanAmount} from Ice Lake Bank! (+$${GAME_DATA.config.bankMonthlyInterest}/mo if unpaid, 8-month cooldown)`);
+        updateHUD();
+        renderBankParchment();
+        saveGame();
+      });
+      actEl.appendChild(borrowBtn);
+    } else {
+      statusEl.textContent = `CURRENT DEBT: $${state.bankLoan} (+$${GAME_DATA.config.bankMonthlyInterest}/MO)`;
+
+      const payPartAmt = Math.min(50, state.bankLoan);
+      if (state.bankLoan > 50) {
+        const partBtn = document.createElement('button');
+        partBtn.className = 'parchment-btn';
+        partBtn.textContent = `REPAY $${payPartAmt}`;
+        partBtn.disabled = state.cash < payPartAmt;
+        partBtn.addEventListener('click', () => {
+          if (state.cash < payPartAmt) return Audio8Bit.fail();
+          state.cash -= payPartAmt;
+          state.bankLoan = Math.max(0, state.bankLoan - payPartAmt);
+          Audio8Bit.coins();
+          log(`Repaid $${payPartAmt} to Ice Lake Bank. Remaining debt: $${state.bankLoan}.`);
+          updateHUD();
+          renderBankParchment();
+          saveGame();
+        });
+        actEl.appendChild(partBtn);
+      }
+
+      const fullBtn = document.createElement('button');
+      fullBtn.className = 'parchment-btn';
+      fullBtn.textContent = `REPAY ALL ($${state.bankLoan})`;
+      fullBtn.disabled = state.cash < state.bankLoan;
+      fullBtn.addEventListener('click', () => {
+        if (state.cash < state.bankLoan) return Audio8Bit.fail();
+        const paid = state.bankLoan;
+        state.cash -= paid;
+        state.bankLoan = 0;
+        Audio8Bit.coins();
+        log(`Paid off your full $${paid} Ice Lake Bank loan!`);
+        updateHUD();
+        renderBankParchment();
+        saveGame();
+      });
+      actEl.appendChild(fullBtn);
+    }
+  }
+
+  $('btn-bank-close').addEventListener('click', () => {
+    Audio8Bit.click();
+    $('bank-overlay').classList.add('hidden');
+  });
+
+  function updateTitleSetupUI() {
+    const diff = getDiffConfig(selectedDifficulty);
+    document.querySelectorAll('.diff-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.diff === selectedDifficulty);
+    });
+    const endlessBtn = $('btn-endless-toggle');
+    if (endlessBtn) {
+      endlessBtn.textContent = selectedEndless ? 'ENDLESS: ON (∞)' : 'ENDLESS: OFF';
+      endlessBtn.classList.toggle('active', selectedEndless);
+    }
+    const descEl = $('diff-desc');
+    if (descEl) {
+      descEl.textContent = diff.desc + (selectedEndless ? ' • Endless Mode active (no 2-year limit).' : '');
+    }
+  }
+
+  document.querySelectorAll('.diff-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      Audio8Bit.click();
+      selectedDifficulty = btn.dataset.diff || 'medium';
+      updateTitleSetupUI();
+    });
+  });
+
+  const endlessToggle = $('btn-endless-toggle');
+  if (endlessToggle) {
+    endlessToggle.addEventListener('click', () => {
+      Audio8Bit.click();
+      selectedEndless = !selectedEndless;
+      updateTitleSetupUI();
+    });
+  }
+  updateTitleSetupUI();
+
+  function startNewRun() {
+    Audio8Bit.click();
+    state = createFreshState(selectedDifficulty, selectedEndless);
+    scheduleMonthEvents();
+    state.phase = 'cabin';
+    saveGame();
+    showCabinUI();
+    const diff = getDiffConfig();
+    log(`Year 1 JAN [${diff.label}${state.endlessMode ? ' ENDLESS ∞' : ''}] — Started with $${state.cash}! Click the Ice Hole to fish.`);
+  }
+
+  $('btn-start').addEventListener('click', startNewRun);
+  $('btn-continue').addEventListener('click', () => {
+    Audio8Bit.click();
+    if (loadGame()) {
+      selectedDifficulty = state.difficulty;
+      selectedEndless = state.endlessMode;
+      showCabinUI();
+      log(`Resumed Year ${state.year} Month ${state.month} [${getDiffConfig().label}${state.endlessMode ? ' ∞' : ''}].`);
+    }
+  });
+
+  $('btn-sound').addEventListener('click', () => {
+    const on = Audio8Bit.toggle();
+    $('btn-sound').textContent = on ? 'SFX: ON' : 'SFX: OFF';
+  });
+
+  $('btn-fish').addEventListener('click', startFishing);
+  $('btn-rig').addEventListener('click', () => openPanel('rig'));
+  $('btn-shop').addEventListener('click', () => openPanel('shop_gear'));
+  $('btn-cooler').addEventListener('click', () => openPanel('cooler'));
+  $('btn-repair').addEventListener('click', () => openPanel('shop_cabin'));
+  $('btn-panel-close').addEventListener('click', () => {
+    Audio8Bit.click();
+    $('panel-modal').classList.add('hidden');
+  });
+
+  $('btn-fish-cancel').addEventListener('click', () => {
+    if (state.phase === 'fishing') endFishing(false, 'Pulled your line up early.');
+  });
+
+  // Tap or click directly on the always-visible Ice Hole window to drop the fishing hook
+  fCanvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (state.phase === 'cabin') startFishing();
+  });
+
+  // Multi-touch mobile/tablet fishing controls: hold left button to reel, tap right button for QTE
+  const touchReelBtn = $('btn-touch-reel');
+  const touchQteBtn = $('btn-touch-qte');
+  if (touchReelBtn) {
+    const stopTouchReel = (e) => {
+      setFishingPull(false);
+      syncTouchFishingButtons();
+      if (e && touchReelBtn.hasPointerCapture && touchReelBtn.hasPointerCapture(e.pointerId)) {
+        try { touchReelBtn.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+    };
+    touchReelBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (touchReelBtn.setPointerCapture) {
+        try { touchReelBtn.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      setFishingPull(true);
+      syncTouchFishingButtons();
+    });
+    touchReelBtn.addEventListener('pointerup', stopTouchReel);
+    touchReelBtn.addEventListener('pointercancel', stopTouchReel);
+    touchReelBtn.addEventListener('lostpointercapture', stopTouchReel);
+  }
+  if (touchQteBtn) {
+    touchQteBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      onFishingQteTap();
+      syncTouchFishingButtons();
+    });
+  }
+
+  $('btn-peephole-scan').addEventListener('click', () => {
+    if (!state.encounter) return;
+    Audio8Bit.click();
+    const out = $('enc-extra-scan');
+    out.classList.remove('hidden');
+    out.textContent = `BODY TEMP: ${state.encounter.data.temp}`;
+    $('btn-peephole-scan').disabled = true;
+  });
+
+  $('btn-shoot-hook').addEventListener('click', shootGiantHook);
+
+  const isPullKey = (code) => code === 'KeyW' || code === 'ArrowUp' || code === 'ShiftLeft' || code === 'ShiftRight';
+
+  window.addEventListener('keydown', (e) => {
+    if ((state.phase === 'giant_hook' || state.phase === 'giant_crash') && e.code === 'KeyF') {
+      e.preventDefault();
+      shootGiantHook();
+    } else if (state.phase === 'fishing') {
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        endFishing(false, 'Pulled your line up to check the cabin!');
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        if (!e.repeat) onFishingQteTap();
+      } else if (isPullKey(e.code)) {
+        e.preventDefault();
+        setFishingPull(true);
+      }
+    } else if (e.code === 'Escape') {
+      $('panel-modal').classList.add('hidden');
+      $('bank-overlay').classList.add('hidden');
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (state.phase === 'fishing' && isPullKey(e.code)) {
+      setFishingPull(false);
+    }
+  });
+
+  // =========================================================
+  // MAIN 8-BIT LOOP
+  // =========================================================
+  function loop(now) {
+    const dt = Math.min(0.1, (now - lastTime) / 1000);
+    lastTime = now;
+    tick++;
+
+    updateRealTime(dt);
+
+    if (state.phase === 'fishing') {
+      updateFishing(dt);
+      // Real-time cabin crises continue ticking while fishing so player must pull up [ESC] in time!
+      if (state.activeCabinEvent === 'raid_hide') updateRaidHide(dt);
+      else if (state.activeCabinEvent === 'giant_hook' || state.activeCabinEvent === 'giant_crash') updateGiantHook(dt);
+    } else {
+      if (state.phase === 'raid_hide') updateRaidHide(dt);
+      else if (state.phase === 'giant_hook' || state.phase === 'giant_crash') updateGiantHook(dt);
+      // Keep underwater fish swimming smoothly in the always-visible idle ice hole
+      if (state.phase !== 'title' && state.phase !== 'ending' && state.fishing && state.fishing.swimmers) {
+        state.fishing.swimmers.forEach((s) => {
+          s.x += s.speed * dt;
+          if (s.x < -18) s.x = 258;
+          if (s.x > 258) s.x = -18;
+        });
+      }
+    }
+
+    if (state.phase !== 'title' && state.phase !== 'ending') {
+      Sprites8Bit.drawFishingWindow(fCtx, state, tick);
+    }
+
+    Sprites8Bit.drawCabin(ctx, state, tick);
+
+    if (state.phase === 'encounter' && state.encounter) {
+      Sprites8Bit.drawPortrait(pCtx, state.encounter, tick);
+    }
+
+    if (tick % 6 === 0 && state.phase !== 'title') {
+      updateHUD();
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  if (localStorage.getItem(SAVE_KEY)) {
+    $('btn-continue').classList.remove('hidden');
+  }
+  requestAnimationFrame(loop);
+})();
+
+</script>
+</body>
+</html>
