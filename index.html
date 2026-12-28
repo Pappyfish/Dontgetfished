@@ -41,6 +41,22 @@
       </div>
     </header>
 
+    <!-- NEW ENDLESS SEASONAL RENT QUOTA BAR -->
+    <div id="quota-bar" class="pixel-box quota-bar hidden">
+      <div class="quota-left">
+        <span id="quota-season-pill" class="hud-badge quota-season-pill">WINTER (Y1)</span>
+        <span id="quota-mod-pill" class="hud-badge quota-mod-pill" title="Seasonal Modifier">MOD: BLACK MARKET</span>
+      </div>
+      <div class="quota-center">
+        <span id="quota-text" class="quota-text">RENT DUE: $0 / $400</span>
+        <div class="meter-track quota-track"><div id="bar-quota" class="meter-fill amber"></div></div>
+        <span id="quota-strikes" class="quota-strikes">DEBT: 0/3</span>
+      </div>
+      <div class="quota-right">
+        <button id="btn-pay-rent" class="px-btn small primary">PAY RENT ($400)</button>
+      </div>
+    </div>
+
     <!-- PLAY AREA: CABIN STAGE (LEFT) + SIDE FISHING WINDOW (RIGHT, NON-OVERLAPPING) -->
     <div id="play-area">
       <!-- MAIN STAGE -->
@@ -64,6 +80,7 @@
           <div class="hook-banner-row">
             <span id="hook-timer" class="raid-timer">6.0s</span>
             <button id="btn-shoot-hook" class="px-btn danger">SHOOT! [F]</button>
+            <button id="btn-hook-shop" class="px-btn warn">SHOP</button>
           </div>
         </div>
 
@@ -90,13 +107,15 @@
       </div>
 
       <!-- TITLE SCREEN -->
-      <div id="title-screen" class="pixel-box overlay-screen">
+      <div id="title-screen" class="pixel-box overlay-screen title-hero">
+        <div class="title-banner-wrap">
+          <canvas id="title-art-canvas" width="280" height="86"></canvas>
+        </div>
         <h1 class="game-title">DON'T GET FISHED</h1>
         <p class="game-subtitle">8-BIT ICE CABIN SURVIVAL &bull; SURVIVE 2 YEARS OR GO ENDLESS</p>
-        <div class="title-rules">
-          <div>&bull; <strong>WALL CLOCK &amp; BANK:</strong> Click the wall clock to PAUSE/RESUME time. Click the bank flyer to borrow <strong>$150</strong> (+$15/month interest).</div>
-          <div>&bull; <strong>FISHING QTE:</strong> Hold <strong>[W]/[&uarr;]</strong> to reel &amp; guide fish, tap <strong>[SPACE]</strong> in circle! 5 Penalties (misses + side red zones) = fail!</div>
-          <div>&bull; <strong>SEASONS:</strong> NOV-FEB = Spot Fake Buyers. MAR-OCT = Hide from Wardens (open Bait Box ONLY for Fish-Man Wardens!).</div>
+        <div class="title-rules compact-rules">
+          <div>&bull; <strong>FISHING:</strong> Hold <strong>[W]/[&uarr;]</strong> &amp; tap <strong>[SPACE]</strong> in circle. Upgrade bait &amp; hooks for Tier 1–5 fish!</div>
+          <div>&bull; <strong>SEASONS:</strong> NOV-FEB = Spot Fake Buyers &bull; MAR-OCT = Hide gear from Wardens &bull; Click Wall Clock to pause.</div>
         </div>
         <div id="title-setup" class="setup-box">
           <div class="setup-row">
@@ -104,9 +123,15 @@
             <div class="diff-row">
               <button type="button" class="px-btn small diff-btn" data-diff="easy">EASY</button>
               <button type="button" class="px-btn small diff-btn active" data-diff="medium">MEDIUM</button>
-              <button type="button" class="px-btn small diff-btn" data-diff="hard">HARD</button>
             </div>
-            <button id="btn-endless-toggle" type="button" class="px-btn small endless-btn">ENDLESS: OFF</button>
+          </div>
+          <div class="setup-row mode-setup-row">
+            <span class="setup-label">MODE:</span>
+            <div class="mode-row">
+              <button type="button" class="px-btn small mode-btn active" data-mode="story">STORY (2YR)</button>
+              <button type="button" class="px-btn small mode-btn" data-mode="classic_endless">OLD ENDLESS</button>
+              <button type="button" class="px-btn small mode-btn new-endless-btn" data-mode="quota_endless">NEW ENDLESS</button>
+            </div>
           </div>
           <div id="diff-desc" class="diff-desc">$60 start &bull; Prices +10% &bull; Giant Fish from Y2 JAN (6.0s reaction).</div>
         </div>
@@ -131,6 +156,30 @@
         <div id="bank-status" class="parchment-status">CURRENT DEBT: $0</div>
         <div id="bank-actions" class="parchment-actions"></div>
         <div class="parchment-seal">SEAL</div>
+      </div>
+
+      <!-- QUICK CRACK REPAIR POPUP -->
+      <div id="repair-popup" class="pixel-box modal-card repair-popup hidden">
+        <div class="modal-header">
+          <span id="repair-popup-title">REPAIR CRACK</span>
+          <button id="btn-repair-close" class="px-btn small">X</button>
+        </div>
+        <div id="repair-popup-desc" class="repair-popup-desc">Icy draft is draining your warmth at +1%/sec!</div>
+        <div id="repair-popup-price" class="repair-popup-price">REPAIR COST: $250</div>
+        <div class="repair-popup-actions">
+          <button id="btn-repair-confirm" class="px-btn primary">REPAIR</button>
+          <button id="btn-repair-cancel" class="px-btn small">LATER</button>
+        </div>
+      </div>
+
+      <!-- NEW ENDLESS SEASONAL BONUS CRATE MODAL -->
+      <div id="perk-modal" class="pixel-box modal-card perk-modal hidden">
+        <div class="modal-header">
+          <span id="perk-title">RENT PAID! SEASONAL CRATE</span>
+          <span id="perk-sub-badge" class="hud-badge season-fish">PICK 1 BONUS</span>
+        </div>
+        <div id="perk-desc" class="perk-desc">You paid your seasonal rent on time! Pick a supply crate before the next season begins:</div>
+        <div id="perk-choices" class="perk-grid"></div>
       </div>
 
       <!-- ENDING OVERLAY -->

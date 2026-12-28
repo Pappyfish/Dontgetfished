@@ -40,6 +40,7 @@ const Sprites8Bit = (() => {
     bankFlyer: { x: 204, y: 60, w: 26, h: 32, label: 'BANK FLYER' },
     window: { x: 122, y: 22, w: 72, h: 44, label: 'WINDOW' },
     brokenWall: { x: 14, y: 12, w: 62, h: 38, label: 'CABIN WALL' },
+    brokenFloor: { x: 232, y: 146, w: 62, h: 26, label: 'CABIN FLOOR' },
     giantHook: { x: 122, y: 20, w: 72, h: 84, label: 'GIANT THREAT' }
   };
 
@@ -139,8 +140,9 @@ const Sprites8Bit = (() => {
       px(ctx, clkX - 4, clkY - 5, 3, 10, '#d62828');
       px(ctx, clkX + 2, clkY - 5, 3, 10, '#d62828');
     } else {
-      // Progress hand: 1 full 360-degree turn = 1 Month
-      const frac = Math.min(1, state.monthElapsed / GAME_DATA.config.monthDurationSec);
+      // Progress hand: 1 full 360-degree turn = 1 Month (or 1 Season in New Endless Mode)
+      const cycleSec = (state.gameMode === 'quota_endless' ? GAME_DATA.config.quotaSeasonDurationSec : GAME_DATA.config.monthDurationSec) || 30;
+      const frac = Math.min(1, state.monthElapsed / cycleSec);
       const angle = frac * Math.PI * 2 - Math.PI / 2;
       for (let len = 1; len <= r - 3; len++) {
         const hx = clkX + Math.cos(angle) * len;
@@ -202,8 +204,10 @@ const Sprites8Bit = (() => {
     px(ctx, winX, winY, winW, winH, skyColor);
     px(ctx, winX, winY + 28, winW, 16, '#a9d6e5');
     px(ctx, winX, winY + 34, winW, 10, '#d8f3ff');
-    // Final 6 months (Y2 JUL-DEC): Massive Giant Leviathan Fish gliding outside window!
-    if (state.year >= 2 && state.month >= 7) {
+    // Massive Giant Leviathan Fish gliding outside window once active for current difficulty!
+    const absMonth = (state.year - 1) * GAME_DATA.config.monthsPerYear + state.month;
+    const diffCfg = (GAME_DATA.difficulties && GAME_DATA.difficulties[state.difficulty]) || GAME_DATA.difficulties.medium;
+    if (absMonth >= diffCfg.giantStartAbsMonth) {
       const lx = winX - 36 + ((tick * 0.45) % (winW + 76));
       const ly = winY + 12 + Math.sin(tick * 0.04) * 3;
       ctx.save();
@@ -256,12 +260,30 @@ const Sprites8Bit = (() => {
     drawCalendarAndClock(ctx, state);
     drawBankFlyer(ctx, state);
 
-    // Wall-mounted Cabin Shotgun if owned
+    // Wall-mounted Cabin Shotgun + Wooden Shell Rack if owned
     if (state.upgrades.upg_shotgun) {
-      px(ctx, 28, 36, 36, 4, '#495057'); // barrel
-      px(ctx, 28, 40, 26, 2, '#6c757d');
-      px(ctx, 56, 38, 12, 6, '#7f4f24'); // wood stock
-      px(ctx, 44, 40, 8, 3, '#9c6644');  // pump grip
+      px(ctx, 26, 36, 34, 4, '#495057'); // barrel
+      px(ctx, 26, 40, 24, 2, '#6c757d');
+      px(ctx, 52, 38, 11, 6, '#7f4f24'); // wood stock
+      px(ctx, 40, 40, 8, 3, '#9c6644');  // pump grip
+
+      // Small wooden ammo rack right next to the shotgun
+      const rx = 66, ry = 31, rw = 36, rh = 14;
+      px(ctx, rx, ry, rw, rh, '#3d2414');       // rack dark back
+      px(ctx, rx + 1, ry + 1, rw - 2, rh - 2, '#5c3820'); // rack inner wood
+      px(ctx, rx - 1, ry + rh - 2, rw + 2, 3, '#8c5a2b'); // wooden shelf bottom lip
+      px(ctx, rx - 1, ry - 1, rw + 2, 2, '#7f4f24');      // wooden shelf top lip
+
+      const shells = Math.max(0, state.inventory.item_shotgun_shell || 0);
+      const maxDraw = Math.min(shells, 8);
+      for (let i = 0; i < maxDraw; i++) {
+        const sx = rx + 3 + i * 4;
+        px(ctx, sx, ry + 4, 3, 6, '#d62828');   // red shotgun shell hull
+        px(ctx, sx, ry + 10, 3, 2, '#ffd166');  // brass base
+      }
+      ctx.fillStyle = shells > 0 ? '#ffd166' : '#ff6b6b';
+      ctx.font = '6px monospace';
+      ctx.fillText(`x${shells}`, rx + 1, ry - 3);
     }
 
     // 5. Cabin Door (Right)
@@ -276,7 +298,30 @@ const Sprites8Bit = (() => {
     }
     px(ctx, d.x + 5, d.y + 30, 4, 4, '#ffd166');
 
-    // 6. Fireplace (Left)
+    // Cracked Door Damage
+    if (dmg.doorBroken) {
+      px(ctx, d.x + 7, d.y + 34, 20, 18, '#0b1429');
+      px(ctx, d.x + 11, d.y + 28, 12, 26, '#0b1429');
+      px(ctx, d.x + 6, d.y + 32, 6, 4, '#8c5a2b');
+      px(ctx, d.x + 22, d.y + 46, 7, 4, '#8c5a2b');
+      const dDrift = (tick * 2) % 18;
+      px(ctx, d.x + 10 - dDrift * 0.4, d.y + 38 + (dDrift % 8), 6, 2, '#caf0f8');
+    }
+
+    // Cracked Floor Damage (right-bottom floor planks)
+    if (dmg.floorBroken) {
+      const bf = HOTSPOTS.brokenFloor;
+      px(ctx, bf.x + 4, bf.y + 5, 52, 14, '#081b33');
+      px(ctx, bf.x + 10, bf.y + 2, 38, 20, '#0b2545');
+      px(ctx, bf.x + 2, bf.y + 6, 8, 4, '#7f5539');
+      px(ctx, bf.x + 50, bf.y + 12, 10, 4, '#7f5539');
+      px(ctx, bf.x + 14, bf.y + 18, 12, 4, '#5e3b23');
+      const fWave = (tick * 1.5) % 26;
+      px(ctx, bf.x + 14 + fWave, bf.y + 10, 8, 2, '#90e0ef');
+      px(ctx, bf.x + 20 + ((tick + 8) % 20), bf.y + 14, 6, 2, '#caf0f8');
+    }
+
+    // 6. Fireplace (Left) — Starter Small Campfire -> Upgradeable Brick Fireplace
     const fp = HOTSPOTS.fireplace;
     if (state.upgrades.upg_fireplace) {
       px(ctx, fp.x, fp.y, fp.w, fp.h, '#6c757d');
@@ -287,7 +332,15 @@ const Sprites8Bit = (() => {
       px(ctx, fp.x + 15, fp.y + 46 - (fH - 4), 12, fH - 4, '#f4a261');
       px(ctx, fp.x + 18, fp.y + 46 - (fH - 7), 6, Math.max(3, fH - 7), '#ffd166');
     } else {
-      px(ctx, fp.x + 4, fp.y + 34, 34, 14, '#3d2516');
+      // Starter Small Campfire: stone ring + crossed logs + small flickering flame
+      px(ctx, fp.x + 6, fp.y + 42, 30, 6, '#5c677d');
+      px(ctx, fp.x + 10, fp.y + 40, 22, 6, '#33415c');
+      px(ctx, fp.x + 10, fp.y + 39, 22, 4, '#5c3a21');
+      px(ctx, fp.x + 13, fp.y + 37, 16, 4, '#7f4f24');
+      const sH = 6 + (Math.floor(tick / 8) % 3);
+      px(ctx, fp.x + 16, fp.y + 39 - sH, 10, sH, '#e76f51');
+      px(ctx, fp.x + 18, fp.y + 39 - Math.max(3, sH - 2), 6, Math.max(3, sH - 2), '#f4a261');
+      px(ctx, fp.x + 20, fp.y + 39 - Math.max(2, sH - 4), 2, Math.max(2, sH - 4), '#ffd166');
     }
 
     // 7. Ice Holes #1 - #4 + Tamed Fish-Man Helpers
@@ -584,9 +637,11 @@ const Sprites8Bit = (() => {
     const hasDripping = tells.includes('dripping');
     const hasWebbed = tells.includes('webbed');
 
-    const coatColor = isWarden ? '#2b3a67' : '#6c584c';
+    const coatColor = enc.data.coat || (isWarden ? '#2b3a67' : '#6c584c');
+    const hatColor = enc.data.hat || (isWarden ? '#1d2747' : '#3d405b');
+    const extra = enc.data.extra || null;
     px(ctx, 18, 58, 60, 34, coatColor);
-    px(ctx, 36, 58, 24, 34, isWarden ? '#1d2747' : '#4a3b32');
+    px(ctx, 36, 58, 24, 34, isWarden ? '#1d2747' : '#2f2926');
 
     if (isWarden) {
       if (enc.isFish) {
@@ -610,13 +665,32 @@ const Sprites8Bit = (() => {
     const skin = enc.isFish ? '#d4dfc7' : '#f1c27d';
     px(ctx, 28, 18, 40, 34, skin);
 
+    if (extra === 'fin_crest') {
+      px(ctx, 43, 4, 10, 8, '#40916c');
+      px(ctx, 45, 2, 6, 4, '#74c69d');
+    } else if (extra === 'antennae') {
+      px(ctx, 46, 5, 2, 7, '#52b788');
+      px(ctx, 48, 4, 5, 2, '#52b788');
+      px(ctx, 52, 5, 4, 4, (Math.floor(tick / 12) % 2 === 0) ? '#ffd166' : '#fefae0');
+    }
+
     if (isWarden) {
-      px(ctx, 24, 10, 48, 10, '#1d2747');
+      px(ctx, 24, 10, 48, 10, hatColor);
       px(ctx, 22, 18, 52, 4, '#0f1224');
       px(ctx, 44, 12, 8, 5, '#ffd166');
     } else {
-      px(ctx, 26, 12, 44, 10, '#3d405b');
-      px(ctx, 24, 19, 48, 4, '#26293d');
+      px(ctx, 26, 12, 44, 10, hatColor);
+      px(ctx, 24, 19, 48, 4, '#202233');
+    }
+
+    if (extra === 'scales') {
+      px(ctx, 30, 38, 3, 3, '#74c69d');
+      px(ctx, 34, 41, 3, 3, '#52b788');
+      px(ctx, 63, 38, 3, 3, '#74c69d');
+      px(ctx, 59, 41, 3, 3, '#52b788');
+    } else if (extra === 'scar') {
+      px(ctx, 58, 26, 2, 10, '#9e2a2b');
+      px(ctx, 56, 30, 6, 2, '#bc4749');
     }
 
     const blinkCycle = tick % 90;
@@ -637,6 +711,20 @@ const Sprites8Bit = (() => {
       px(ctx, 58 - pupilOff, 31, 4, 4, '#14182e');
     }
 
+    if (extra === 'glasses') {
+      px(ctx, 32, 29, 12, 1, '#1d3557');
+      px(ctx, 32, 36, 12, 1, '#1d3557');
+      px(ctx, 52, 29, 12, 1, '#1d3557');
+      px(ctx, 52, 36, 12, 1, '#1d3557');
+      px(ctx, 44, 32, 8, 2, '#1d3557');
+    } else if (extra === 'visor') {
+      px(ctx, 32, 29, 32, 7, 'rgba(20, 33, 61, 0.72)');
+      px(ctx, 35, 31, 8, 2, '#90e0ef');
+    }
+
+    if (extra === 'mustache') {
+      px(ctx, 38, 41, 20, 4, '#582f0e');
+    }
     px(ctx, 40, 44, 16, 3, '#7f4f24');
 
     px(ctx, 64, 68, 14, 12, skin);
@@ -752,6 +840,28 @@ const Sprites8Bit = (() => {
       px(c, 4, 13, 10, 2, '#6c757d');
       px(c, 15, 11, 6, 4, '#8c5222');
       px(c, 18, 14, 3, 3, '#5c3210');
+    } else if (iconKey === 'bread') {
+      // Warm 8-bit sourdough bread loaf
+      px(c, 4, 11, 16, 7, '#b07234');
+      px(c, 5, 8, 14, 5, '#d99b52');
+      px(c, 7, 7, 10, 2, '#f0be7a');
+      px(c, 5, 16, 14, 2, '#7f4f24');
+      // Diagonal crust score lines
+      px(c, 8, 9, 2, 3, '#8c5222');
+      px(c, 12, 9, 2, 3, '#8c5222');
+      px(c, 16, 10, 2, 2, '#8c5222');
+    } else if (iconKey === 'jacket') {
+      // Puffy 8-bit arctic down jacket with fur hood & quilted baffles
+      px(c, 7, 3, 10, 4, '#f4faff');        // fur hood trim
+      px(c, 8, 4, 8, 3, '#14182e');         // hood opening
+      px(c, 6, 7, 12, 13, '#e63946');       // puffer torso
+      px(c, 3, 8, 4, 9, '#d62828');         // left sleeve
+      px(c, 17, 8, 4, 9, '#d62828');        // right sleeve
+      px(c, 3, 16, 4, 2, '#2b2d42');        // left cuff
+      px(c, 17, 16, 4, 2, '#2b2d42');       // right cuff
+      px(c, 6, 11, 12, 1, '#9e1b1b');       // quilted baffle 1
+      px(c, 6, 15, 12, 1, '#9e1b1b');       // quilted baffle 2
+      px(c, 11, 7, 2, 13, '#ffd166');       // center zipper
     } else if (iconKey === 'fish') {
       const fc = customColor || '#4895ef';
       px(c, 7, 8, 11, 8, fc);
@@ -824,5 +934,101 @@ const Sprites8Bit = (() => {
     drawTag(`REEL LV.${tiers.reels}`, 6, 88, selectedSlot === 'reels');
   }
 
-  return { HOTSPOTS, drawCabin, drawFishingWindow, drawPortrait, drawItemIcon, drawRodDiagram };
+  function drawTitleArt(titleCanvas, tick) {
+    if (!titleCanvas) return;
+    const c = titleCanvas.getContext('2d');
+    c.imageSmoothingEnabled = false;
+    const W = titleCanvas.width;
+    const H = titleCanvas.height;
+
+    // Night sky + subtle aurora bands
+    px(c, 0, 0, W, 46, '#0b1429');
+    px(c, 0, 0, W, 18, '#101d3b');
+    const aurShift = Math.sin(tick * 0.03) * 8;
+    px(c, 18 + aurShift, 6, 74, 4, 'rgba(82, 183, 136, 0.35)');
+    px(c, 34 + aurShift, 10, 56, 3, 'rgba(126, 200, 227, 0.3)');
+    px(c, 175 - aurShift, 8, 68, 4, 'rgba(82, 183, 136, 0.3)');
+
+    // Twinkling stars & crescent moon
+    const stars = [[16, 8], [48, 14], [92, 6], [134, 12], [182, 7], [218, 15], [254, 9], [266, 20]];
+    stars.forEach(([sx, sy], i) => {
+      if ((Math.floor(tick / 15) + i) % 3 !== 0) px(c, sx, sy, 2, 2, '#e0f0ff');
+    });
+    px(c, 236, 8, 10, 10, '#ffd166');
+    px(c, 240, 8, 8, 8, '#101d3b');
+
+    // Distant snow mountains
+    for (let i = 0; i < 16; i++) {
+      px(c, 10 + i * 2, 42 - i, 32 - i * 2, 2, '#1f3057');
+      px(c, 198 + i * 2, 42 - i, 36 - i * 2, 2, '#1f3057');
+    }
+    px(c, 22, 26, 8, 5, '#d8f3ff');
+    px(c, 212, 26, 10, 5, '#d8f3ff');
+
+    // Frozen ice shelf surface
+    px(c, 0, 42, W, 6, '#d8f3ff');
+    px(c, 0, 48, W, 5, '#90e0ef');
+
+    // Cozy 8-bit ice cabin sitting on the ice (center-left)
+    const cx = 104, cy = 17;
+    px(c, cx, cy + 8, 44, 18, '#6f4518');        // cabin walls
+    px(c, cx + 2, cy + 10, 40, 14, '#8b5a2b');   // log planks
+    px(c, cx - 4, cy + 5, 52, 5, '#d8f3ff');     // snowy roof
+    px(c, cx + 2, cy + 1, 40, 5, '#f4faff');     // roof peak snow
+    px(c, cx + 32, cy - 3, 6, 8, '#6c757d');     // chimney
+    // Chimney smoke puffs
+    const sm = (tick * 0.25) % 10;
+    px(c, cx + 34, cy - 6 - sm, 4, 3, 'rgba(224,240,255,0.65)');
+    px(c, cx + 37, cy - 11 - sm * 0.6, 3, 3, 'rgba(224,240,255,0.4)');
+    // Warm glowing window + door
+    px(c, cx + 6, cy + 13, 10, 8, '#ffd166');
+    px(c, cx + 10, cy + 13, 2, 8, '#5c3820');
+    px(c, cx + 6, cy + 16, 10, 2, '#5c3820');
+    px(c, cx + 26, cy + 12, 10, 14, '#4a2c18');
+    px(c, cx + 28, cy + 19, 2, 2, '#ffd166');
+
+    // Underwater cross-section below the ice
+    px(c, 0, 53, W, H - 53, '#0b2545');
+    px(c, 0, 68, W, H - 68, '#071930');
+
+    // Ice hole & dangling fishing line + hook
+    px(c, 122, 44, 14, 9, '#0b2545');
+    const sway = Math.sin(tick * 0.06) * 2;
+    for (let y = 46; y < 68; y += 2) {
+      px(c, 129 + sway * ((y - 46) / 22), y, 1, 2, '#e0f0ff');
+    }
+    px(c, 128 + sway, 68, 3, 3, '#ffd166'); // glowing bait/hook
+
+    // Colorful pixel fish swimming under the ice
+    const demoFish = [
+      { speed: 0.45, y: 58, col: '#52b788', w: 9, dir: 1, off: 20 },
+      { speed: 0.62, y: 66, col: '#4cc9f0', w: 11, dir: -1, off: 160 },
+      { speed: 0.38, y: 61, col: '#ffd166', w: 10, dir: 1, off: 220 },
+      { speed: 0.52, y: 74, col: '#ff006e', w: 12, dir: -1, off: 85 }
+    ];
+    demoFish.forEach((f) => {
+      let fx = (f.off + tick * f.speed * f.dir) % (W + 30);
+      if (fx < -15) fx += W + 30;
+      px(c, fx, f.y, f.w, 5, f.col);
+      px(c, f.dir > 0 ? fx - 3 : fx + f.w, f.y + 1, 3, 3, f.col);
+      px(c, f.dir > 0 ? fx + f.w - 3 : fx + 1, f.y + 1, 2, 2, '#090b16');
+    });
+
+    // Lurking Giant Leviathan silhouette in the deep
+    const lx = ((tick * 0.35) % (W + 90)) - 55;
+    const ly = 73 + Math.sin(tick * 0.05) * 2;
+    px(c, lx, ly, 36, 9, '#040c18');
+    px(c, lx + 5, ly - 2, 24, 12, '#040c18');
+    px(c, lx - 10, ly - 1, 10, 10, '#091529');
+    px(c, lx + 28, ly + 2, 3, 3, '#ff4d4d'); // glowing red eye
+
+    // Falling pixel snow
+    for (let i = 0; i < 16; i++) {
+      const sx = (i * 23 + Math.floor(tick * 0.2)) % W;
+      const sy = (i * 11 + Math.floor(tick * 0.45)) % 44;
+      px(c, sx, sy, 2, 2, '#ffffff');
+    }
+  }
+
+  return { HOTSPOTS, drawCabin, drawFishingWindow, drawPortrait, drawItemIcon, drawRodDiagram, drawTitleArt };
 })();

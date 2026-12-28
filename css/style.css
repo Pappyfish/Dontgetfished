@@ -351,17 +351,40 @@ body {
   margin-top: 6px;
 }
 
+.title-hero {
+  gap: 8px;
+  padding: 12px 16px;
+  background: linear-gradient(180deg, #161d3a 0%, #1f244b 55%, #121730 100%);
+}
+
+.title-banner-wrap {
+  width: 100%;
+  max-width: 540px;
+  border: 3px solid var(--ice-blue);
+  background: #0b1429;
+  box-shadow: inset 0 0 0 2px #1b2c52, 0 4px 0 var(--border-dark);
+  overflow: hidden;
+}
+
+#title-art-canvas {
+  width: 100%;
+  aspect-ratio: 280 / 86;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
 .game-title {
   font-family: 'Press Start 2P', monospace;
-  font-size: 24px;
+  font-size: 22px;
   color: var(--ice-blue);
-  text-shadow: 4px 4px 0 var(--border-dark);
+  text-shadow: 3px 3px 0 var(--border-dark);
   margin: 0;
 }
 
 .game-subtitle {
   font-family: 'Press Start 2P', monospace;
-  font-size: 9px;
+  font-size: 8px;
   color: var(--gold);
   margin: 0;
 }
@@ -369,11 +392,11 @@ body {
 .title-rules {
   background: var(--bg-dark);
   border: 3px solid var(--border-mid);
-  padding: 10px 14px;
+  padding: 8px 12px;
   text-align: left;
   max-width: 700px;
-  line-height: 1.35;
-  font-size: 19px;
+  line-height: 1.3;
+  font-size: 18px;
 }
 
 .setup-box {
@@ -790,6 +813,35 @@ body {
 .tier-1 { background: #4a4e69; color: #f2e9e4; }
 .tier-2 { background: #1d4e89; color: #caf0f8; }
 .tier-3 { background: #b5651d; color: #fff3b0; }
+
+.repair-popup {
+  width: min(86%, 360px);
+  border-color: #ff6b6b;
+  z-index: 29;
+  text-align: center;
+}
+
+.repair-popup-desc {
+  font-size: 19px;
+  color: #ffccd5;
+  line-height: 1.3;
+}
+
+.repair-popup-price {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 12px;
+  color: var(--gold);
+  background: var(--bg-dark);
+  border: 2px solid var(--border-mid);
+  padding: 8px;
+}
+
+.repair-popup-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 2px;
+}
 .tier-4 { background: #6a1b9a; color: #f3e5f5; }
 
 /* 8-BIT PIXEL PARCHMENT BANK MODAL */
@@ -1300,4 +1352,205 @@ body {
     padding: 6px 4px;
     font-size: 8px;
   }
+}
+
+/* =========================================================
+ * NEW ENDLESS MODE (SEASONAL QUOTA BAR, MODE SELECT, PERKS)
+ * ========================================================= */
+.mode-setup-row {
+  margin-top: 6px;
+}
+
+.mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mode-btn.active {
+  background: #ffd166;
+  color: #14182e;
+  border-color: #fff3b0;
+}
+
+.new-endless-btn {
+  border-color: #52b788;
+  color: #d8f3dc;
+}
+
+.new-endless-btn.active {
+  background: #52b788;
+  color: #0b0e1a;
+  border-color: #d8f3dc;
+}
+
+.quota-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 6px 12px;
+  margin-bottom: 6px;
+  background: #1b223c;
+}
+
+.quota-left,
+.quota-center,
+.quota-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quota-season-pill {
+  background: #2b3a67;
+  color: #fff3b0;
+  border-color: #ffd166;
+}
+
+.quota-mod-pill {
+  background: #3c096c;
+  color: #e0aaff;
+  border-color: #c77dff;
+}
+
+.quota-text {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  color: #ffd166;
+}
+
+.quota-track {
+  width: 96px;
+}
+
+.quota-strikes {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  color: #ff9999;
+}
+
+#btn-pay-rent.ready-pulse {
+  background: #ffd166;
+  color: #14182e;
+  border-color: #fff3b0;
+  box-shadow: 0 0 8px rgba(255, 209, 102, 0.7);
+}
+
+.perk-modal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(92%, 520px);
+  z-index: 45;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.perk-desc {
+  font-size: 19px;
+  color: #d8f3dc;
+  line-height: 1.25;
+}
+
+.perk-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.perk-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  background: #14182e;
+  border: 3px solid #52b788;
+  padding: 10px 8px;
+  text-align: center;
+  cursor: pointer;
+  color: #f8f9fa;
+}
+
+.perk-card:hover {
+  background: #1b4332;
+  border-color: #ffd166;
+}
+
+.perk-card-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  color: #ffd166;
+  line-height: 1.3;
+}
+
+.perk-card-desc {
+  font-size: 17px;
+  color: #e9ecef;
+  line-height: 1.15;
+}
+
+@media (max-width: 720px) {
+  .perk-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* WORKBENCH BAIT DOCK & INLINE UPGRADE CARD */
+.wb-bait-dock {
+  background: #14182e;
+  border: 2px solid #5c677d;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.wb-bait-dock-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  color: #ffd166;
+}
+
+.wb-bait-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.wb-bait-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  background: #1b223c;
+  border: 2px solid #4a5568;
+  color: #e0f0ff;
+  font-family: 'VT323', monospace;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.wb-bait-chip:hover {
+  border-color: #90e0ef;
+}
+
+.wb-bait-chip.active {
+  background: #1b4332;
+  border-color: #ffd166;
+  color: #fff3b0;
+}
+
+.wb-bait-chip canvas {
+  width: 18px;
+  height: 18px;
+}
+
+.wb-upgrade-row {
+  border-color: #ffd166;
+  background: #1e243d;
 }

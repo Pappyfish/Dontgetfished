@@ -35,15 +35,27 @@
     return Math.max(1, Math.round(basePrice * getDiffConfig().priceMult));
   }
 
-  function createFreshState(diffId = 'medium', endlessMode = false) {
+  function createFreshState(diffId = 'medium', gameMode = 'story') {
     const diff = getDiffConfig(diffId);
+    const mode = (gameMode === true) ? 'classic_endless' : (gameMode || 'story');
     return {
       difficulty: diff.id,
-      endlessMode: !!endlessMode,
+      gameMode: mode,
+      endlessMode: mode !== 'story',
       year: 1,
-      month: 1,             // 1..12
-      monthElapsed: 0,      // 0..monthDurationSec
+      month: 1,
+      monthElapsed: 0,
       timePaused: false,
+      seasonIndex: 0,
+      quotaStage: 0,
+      rentQuota: 0,
+      rentSurcharge: 0,
+      rentDiscountNext: false,
+      rentStrikes: 0,
+      seasonModId: null,
+      buyersDoneThisSeason: 0,
+      maxBuyersThisSeason: 0,
+      nextBuyerAt: 999,
       bankLoan: 0,
       lastLoanAbsMonth: -99,
       fishHelpers: 0,
@@ -59,8 +71,11 @@
       activeCabinEvent: null,
       cabinDamage: {
         windowBroken: false,
-        wallBroken: false
+        wallBroken: false,
+        doorBroken: false,
+        floorBroken: false
       },
+      cabinDamageCosts: {},
 
       cash: diff.startingCash,
       warmth: 100,
@@ -128,6 +143,10 @@
       },
 
       isClosedSeason() {
+        if (this.gameMode === 'quota_endless') {
+          const s = GAME_DATA.quotaSeasons[this.seasonIndex || 0];
+          return s ? !s.legal : false;
+        }
         if (this.upgrades && this.upgrades.upg_license && this.month === 3) return false;
         return GAME_DATA.config.closedMonths.includes(this.month);
       }
@@ -135,8 +154,8 @@
   }
 
   let selectedDifficulty = 'medium';
-  let selectedEndless = false;
-  let state = createFreshState(selectedDifficulty, selectedEndless);
+  let selectedMode = 'story';
+  let state = createFreshState(selectedDifficulty, selectedMode);
   let tick = 0;
   let lastTime = performance.now();
   let currentPanelTab = null;
@@ -177,6 +196,13 @@
     const bait = getItemObj(state.equipped.bait);
     const hasBait = bait && (state.inventory[bait.id] || 0) > 0;
     const buffPull = state.buffs.iron_grip ? 1.25 : 1.0;
+    const luckyMult = state.buffs.lucky_lure ? 1.4 : 1.0;
+    const baitMaxTier = hasBait ? (bait.maxFishTier || 2) : 2;
+    const hookMaxTier = hook.fishTier || 2;
+    const maxFishTier = Math.max(baitMaxTier, hookMaxTier);
+    const mod = getActiveSeasonMod();
+    const modBite = (mod && mod.biteMult) ? mod.biteMult : 1.0;
+    const biteSpeedMult = (hook.biteSpeedMult || 1.0) * (hasBait ? bait.lurePower : 0.75) * luckyMult * modBite;
 
     return {
       qteRadius: blank.qteRadius || 13,
@@ -185,9 +211,12 @@
       redZoneWidth: line.redZoneWidth || 32,
       loadCap: line.loadCap || 1.0,
       fishSpeedMult: hook.fishSpeedMult || 1.0,
-      hookRate: (hook.hookRate || 1.0) * (hasBait ? bait.lurePower : 0.75),
-      fishTier: hook.fishTier || 2,
-      hasBait
+      biteSpeedMult,
+      hookRate: biteSpeedMult,
+      fishTier: maxFishTier,
+      maxFishTier,
+      hasBait,
+      baitId: hasBait ? bait.id : null
     };
   }
 
@@ -212,15 +241,81 @@
     return false;
   }
 
+  function isQuotaEndless() {
+    return state && state.gameMode === 'quota_endless';
+  }
+
+  function getCycleDurationSec() {
+    return isQuotaEndless() ? GAME_DATA.config.quotaSeasonDurationSec : GAME_DATA.config.monthDurationSec;
+  }
+
+  function getCurrentSeasonObj() {
+    const list = GAME_DATA.quotaSeasons || [];
+    return list[state.seasonIndex || 0] || list[0];
+  }
+
+  function getActiveSeasonMod() {
+    if (!isQuotaEndless() || !state.seasonModId) return null;
+    return (GAME_DATA.quotaModifiers || []).find((m) => m.id === state.seasonModId) || null;
+  }
+
+  function rollSeasonModifier() {
+    const mods = GAME_DATA.quotaModifiers || [];
+    if (!mods.length) return null;
+    return mods[Math.floor(Math.random() * mods.length)].id;
+  }
+
+  let staminaRevealUntil = 0;
+  function revealOvercapStamina() {
+    staminaRevealUntil = performance.now() + 4000;
+  }
+
+  function computeQuotaRent() {
+    // Only Year 1 Winter is rent-free; every season from Y1 Spring & all of Y2+ requires rent!
+    if ((state.year || 1) === 1 && (state.seasonIndex || 0) === 0) return 0;
+    const step = GAME_DATA.config.quotaRentYearlyStep || 100;
+    const base = GAME_DATA.config.quotaBaseRent + Math.max(0, (state.year || 1) - 1) * step;
+    const raw = base + (state.rentSurcharge || 0);
+    return state.rentDiscountNext ? Math.round(raw * 0.85) : raw;
+  }
+
   function getAbsMonth() {
+    if (isQuotaEndless()) return (state.year - 1) * 12 + (state.seasonIndex || 0) * 3 + 1;
     return (state.year - 1) * GAME_DATA.config.monthsPerYear + state.month;
   }
 
   function isGiantThreatActive() {
+    if (isQuotaEndless()) {
+      if (state.difficulty === 'easy') return state.year >= 2 && (state.seasonIndex >= 1 || state.year >= 3);
+      return state.year >= 2 || (state.seasonIndex || 0) >= 3;
+    }
     return getAbsMonth() >= getDiffConfig().giantStartAbsMonth;
   }
 
   function scheduleMonthEvents() {
+    if (isQuotaEndless()) {
+      if (!state.seasonModId) state.seasonModId = rollSeasonModifier();
+      const mod = getActiveSeasonMod();
+      state.eventTriggeredThisMonth = false;
+      state.raidsDoneThisMonth = 0;
+      state.buyersDoneThisSeason = 0;
+      if (state.isClosedSeason()) {
+        const baseRaids = state.upgrades.upg_license_pro ? 1 : 2;
+        state.maxRaidsThisMonth = baseRaids + (mod && mod.extraRaid ? mod.extraRaid : 0);
+        state.nextRaidAt = 24 + Math.random() * 18;
+        state.maxBuyersThisSeason = (mod && mod.allowBuyers) ? 2 : 0;
+        state.nextBuyerAt = state.maxBuyersThisSeason > 0 ? (28 + Math.random() * 20) : 999;
+      } else {
+        state.maxRaidsThisMonth = 0;
+        state.nextRaidAt = 999;
+        state.maxBuyersThisSeason = 3;
+        state.nextBuyerAt = 16 + Math.random() * 14;
+      }
+      state.giantHookTriggeredThisMonth = false;
+      state.giantHookTriggerAt = isGiantThreatActive() ? (32 + Math.random() * 55) : 999;
+      return;
+    }
+
     state.eventTriggeredThisMonth = false;
     state.eventTriggerAt = 8 + Math.random() * 14;
     state.raidsDoneThisMonth = 0;
@@ -246,11 +341,19 @@
   function saveGame() {
     const data = {
       difficulty: state.difficulty,
+      gameMode: state.gameMode,
       endlessMode: state.endlessMode,
       year: state.year,
       month: state.month,
       monthElapsed: state.monthElapsed,
       timePaused: state.timePaused,
+      seasonIndex: state.seasonIndex,
+      quotaStage: state.quotaStage,
+      rentQuota: state.rentQuota,
+      rentSurcharge: state.rentSurcharge,
+      rentDiscountNext: state.rentDiscountNext,
+      rentStrikes: state.rentStrikes,
+      seasonModId: state.seasonModId,
       bankLoan: state.bankLoan,
       lastLoanAbsMonth: state.lastLoanAbsMonth,
       fishHelpers: state.fishHelpers,
@@ -264,6 +367,7 @@
       inventory: state.inventory,
       upgrades: state.upgrades,
       cabinDamage: state.cabinDamage,
+      cabinDamageCosts: state.cabinDamageCosts,
       cooler: state.cooler,
       buffs: state.buffs,
       stats: state.stats
@@ -271,21 +375,49 @@
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (_) {}
   }
 
+  const DAMAGE_META = {
+    windowBroken: { name: 'Smashed Window', desc: 'Shattered glass lets freezing wind pour in (+1%/sec warmth drain).' },
+    wallBroken: { name: 'Smashed Wall', desc: 'Ripped cabin planks leak freezing air (+1%/sec warmth drain).' },
+    doorBroken: { name: 'Cracked Door', desc: 'Splintered cabin door lets icy gusts inside (+1%/sec warmth drain).' },
+    floorBroken: { name: 'Cracked Floor', desc: 'Jagged ice-floor crack radiates freezing chill (+1%/sec warmth drain).' }
+  };
+
+  function rollRepairCost() {
+    const min = GAME_DATA.config.repairCostMin || 200;
+    const max = GAME_DATA.config.repairCostMax || 300;
+    const steps = Math.floor((max - min) / 5);
+    return min + Math.floor(Math.random() * (steps + 1)) * 5;
+  }
+
+  function getDamageCost(key) {
+    if (!state.cabinDamageCosts) state.cabinDamageCosts = {};
+    if (!state.cabinDamageCosts[key]) state.cabinDamageCosts[key] = rollRepairCost();
+    return state.cabinDamageCosts[key];
+  }
+
+  function countCabinCracks() {
+    const d = state.cabinDamage || {};
+    return (d.windowBroken ? 1 : 0) + (d.wallBroken ? 1 : 0) + (d.doorBroken ? 1 : 0) + (d.floorBroken ? 1 : 0);
+  }
+
   function loadGame() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return false;
       const saved = JSON.parse(raw);
-      state = createFreshState(saved.difficulty || 'medium', !!saved.endlessMode);
+      const savedMode = saved.gameMode || (saved.endlessMode ? 'classic_endless' : 'story');
+      state = createFreshState(saved.difficulty || 'medium', savedMode);
       Object.assign(state, saved);
       if (!state.difficulty || !GAME_DATA.difficulties[state.difficulty]) state.difficulty = 'medium';
-      state.endlessMode = !!state.endlessMode;
+      state.gameMode = savedMode;
+      state.endlessMode = state.gameMode !== 'story';
       if (!state.stats) state.stats = { fishCaught: 0, impostorsFoiled: 0, wardensPassed: 0, fishSalesEarned: 0, hooksShot: 0 };
       if (state.stats.fishSalesEarned === undefined) state.stats.fishSalesEarned = 0;
       if (state.stats.hooksShot === undefined) state.stats.hooksShot = 0;
       if (state.lastLoanAbsMonth === undefined) state.lastLoanAbsMonth = -99;
       if (state.fishHelpers === undefined) state.fishHelpers = 0;
-      if (!state.cabinDamage) state.cabinDamage = { windowBroken: false, wallBroken: false };
+      state.cabinDamage = Object.assign({ windowBroken: false, wallBroken: false, doorBroken: false, floorBroken: false }, state.cabinDamage || {});
+      if (!state.cabinDamageCosts) state.cabinDamageCosts = {};
       state.activeCabinEvent = null;
       scheduleMonthEvents();
       state.phase = 'cabin';
@@ -303,16 +435,27 @@
   // HUD REFRESH
   // =========================================================
   function updateHUD() {
-    const mName = GAME_DATA.config.monthNames[state.month];
-    $('hud-date').textContent = `Y${state.year} ${mName} (${state.month})`;
     const diff = getDiffConfig();
+    const cycleSec = getCycleDurationSec();
+    if (isQuotaEndless()) {
+      const sObj = getCurrentSeasonObj();
+      $('hud-date').textContent = `Y${state.year} ${sObj.name}`;
+    } else {
+      const mName = GAME_DATA.config.monthNames[state.month];
+      $('hud-date').textContent = `Y${state.year} ${mName} (${state.month})`;
+    }
     const modeBadge = $('hud-mode');
     if (modeBadge) {
-      modeBadge.textContent = state.endlessMode ? `${diff.label} ∞` : diff.label;
+      modeBadge.textContent = isQuotaEndless()
+        ? `${diff.label} NEW ∞`
+        : (state.endlessMode ? `${diff.label} OLD ∞` : diff.label);
       modeBadge.className = `hud-badge mode-badge diff-${diff.id}`;
     }
-    const remSec = Math.max(0, Math.ceil(GAME_DATA.config.monthDurationSec - state.monthElapsed));
-    $('hud-clock-text').textContent = state.timePaused ? 'PAUSED' : `${remSec}s`;
+    const remSec = Math.max(0, Math.ceil(cycleSec - state.monthElapsed));
+    const remStr = cycleSec >= 60
+      ? `${Math.floor(remSec / 60)}:${String(remSec % 60).padStart(2, '0')}`
+      : `${remSec}s`;
+    $('hud-clock-text').textContent = state.timePaused ? 'PAUSED' : remStr;
     $('hud-clock-text').style.color = state.timePaused ? '#ffd166' : '';
 
     const closed = state.isClosedSeason();
@@ -320,12 +463,48 @@
     badge.textContent = closed ? 'CLOSED SEASON' : 'FISHING SEASON';
     badge.className = 'hud-badge ' + (closed ? 'season-closed' : 'season-fish');
 
+    const qBar = $('quota-bar');
+    if (qBar) {
+      const showQ = isQuotaEndless() && state.phase !== 'title';
+      qBar.classList.toggle('hidden', !showQ);
+      if (showQ) {
+        const sObj = getCurrentSeasonObj();
+        const mod = getActiveSeasonMod();
+        $('quota-season-pill').textContent = `Y${state.year} ${sObj.name}`;
+        const modEl = $('quota-mod-pill');
+        modEl.textContent = mod ? `MOD: ${mod.name}` : 'MOD: NORMAL';
+        modEl.title = mod ? mod.desc : '';
+        $('quota-strikes').textContent = `DEBT: ${state.rentStrikes || 0}/${GAME_DATA.config.quotaMaxRentStrikes}`;
+        const payBtn = $('btn-pay-rent');
+        if (state.rentQuota > 0) {
+          const pct = Math.min(100, Math.round((state.cash / state.rentQuota) * 100));
+          $('quota-text').textContent = `RENT: $${state.cash} / $${state.rentQuota}`;
+          $('bar-quota').style.width = `${pct}%`;
+          $('bar-quota').className = 'meter-fill ' + (state.cash >= state.rentQuota ? 'green' : 'amber');
+          payBtn.textContent = `PAY RENT ($${state.rentQuota})`;
+          const canPay = state.cash >= state.rentQuota && state.phase === 'cabin';
+          payBtn.disabled = !canPay;
+          payBtn.classList.toggle('ready-pulse', canPay);
+        } else {
+          $('quota-text').textContent = 'WINTER: LEGAL FISHING (NO RENT)';
+          $('bar-quota').style.width = '100%';
+          $('bar-quota').className = 'meter-fill green';
+          payBtn.textContent = 'NEXT SEASON >>';
+          payBtn.disabled = state.phase !== 'cabin';
+          payBtn.classList.remove('ready-pulse');
+        }
+      }
+    }
+
     const wInt = Math.max(0, Math.min(100, Math.round(state.warmth)));
-    const sInt = Math.max(0, Math.min(100, Math.round(state.stamina)));
+    const rawStam = Math.max(0, Math.min(200, Math.round(state.stamina)));
+    const showTrueStam = performance.now() < staminaRevealUntil;
+    const dispStam = showTrueStam ? rawStam : Math.min(100, rawStam);
     $('bar-warmth').style.width = `${wInt}%`;
     $('val-warmth').textContent = `${wInt}%`;
-    $('bar-stamina').style.width = `${sInt}%`;
-    $('val-stamina').textContent = `${sInt}%`;
+    $('bar-stamina').style.width = `${Math.min(100, rawStam)}%`;
+    $('val-stamina').textContent = `${dispStam}%`;
+    $('val-stamina').style.color = (showTrueStam && rawStam > 100) ? '#ffd166' : '';
 
     $('hud-cash').textContent = state.bankLoan > 0 ? `$${state.cash} (-$${state.bankLoan})` : `$${state.cash}`;
     $('hud-strikes').textContent = `STRIKES: ${state.strikes}/${GAME_DATA.config.maxStrikes}`;
@@ -335,7 +514,15 @@
     const activeBuffs = Object.keys(state.buffs).filter((k) => state.buffs[k]);
     if (activeBuffs.length > 0 && state.phase !== 'title') {
       strip.classList.remove('hidden');
-      const labels = { sharp_eye: 'SHARP EYE', iron_grip: 'IRON GRIP', quick_hands: 'QUICK HANDS' };
+      const labels = {
+        sharp_eye: 'SHARP EYE',
+        iron_grip: 'IRON GRIP',
+        quick_hands: 'QUICK HANDS',
+        thermal_core: 'WARM BLOOD',
+        lucky_lure: 'LUCKY LURE',
+        leviathan_ward: 'SAFE WATERS',
+        market_luck: 'MARKET LUCK (+30%)'
+      };
       activeBuffs.forEach((b) => {
         const el = document.createElement('div');
         el.className = 'buff-pill';
@@ -347,11 +534,14 @@
     }
 
     const lock = state.phase !== 'cabin';
-    ['btn-fish', 'btn-rig', 'btn-shop', 'btn-cooler'].forEach((id) => {
+    const giantThreatNow = state.phase === 'giant_hook' || state.phase === 'giant_crash'
+      || state.activeCabinEvent === 'giant_hook' || state.activeCabinEvent === 'giant_crash';
+    ['btn-fish', 'btn-rig', 'btn-cooler'].forEach((id) => {
       $(id).disabled = lock;
     });
+    $('btn-shop').disabled = lock && !giantThreatNow;
     const repBtn = $('btn-repair');
-    const hasDmg = !!(state.cabinDamage && (state.cabinDamage.windowBroken || state.cabinDamage.wallBroken));
+    const hasDmg = countCabinCracks() > 0;
     repBtn.classList.toggle('hidden', !hasDmg);
     repBtn.disabled = lock;
   }
@@ -390,6 +580,8 @@
     $('giant-hook-banner').classList.add('hidden');
     $('panel-modal').classList.add('hidden');
     $('bank-overlay').classList.add('hidden');
+    if ($('repair-popup')) $('repair-popup').classList.add('hidden');
+    if ($('perk-modal')) $('perk-modal').classList.add('hidden');
     resetFishingIdleUI();
     updateHUD();
   }
@@ -404,9 +596,14 @@
 
     state.monthElapsed += dt;
 
-    // Smooth cold drain (per month: -18 without fireplace, -9 with fireplace; +8 per broken window/wall)
-    const dmgExtra = (state.cabinDamage?.windowBroken ? 8 : 0) + (state.cabinDamage?.wallBroken ? 8 : 0);
-    const coldPerSec = ((state.upgrades.upg_fireplace ? 9 : 18) + dmgExtra) / GAME_DATA.config.monthDurationSec;
+    // Smooth cold drain: base cabin cold + 1%/sec per active crack (2 cracks = 2%/sec, etc.)
+    const crackCount = countCabinCracks();
+    const thermalMult = state.buffs.thermal_core ? 0.5 : 1.0;
+    const jacketMult = (state.inventory && state.inventory.item_jacket > 0) ? 0.65 : 1.0;
+    const mod = getActiveSeasonMod();
+    const modCold = (mod && mod.coldMult) ? mod.coldMult : 1.0;
+    const baseColdPerSec = ((state.upgrades.upg_fireplace ? 9 : 18) * thermalMult * jacketMult * modCold) / GAME_DATA.config.monthDurationSec;
+    const coldPerSec = baseColdPerSec + crackCount * 1.0;
     state.warmth = Math.max(0, state.warmth - coldPerSec * dt);
     if (state.warmth <= 0) {
       Audio8Bit.fail();
@@ -414,23 +611,23 @@
       return;
     }
 
-    // Stamina does NOT auto-recover — only eating fish restores stamina.
-
+    const cycleSec = getCycleDurationSec();
     const canTrigger = state.phase === 'cabin' || (state.phase === 'fishing' && !state.activeCabinEvent);
     const whileFishing = state.phase === 'fishing';
 
-    // Giant Leviathan Hook OR Giant Fish Crash into cabin (timing depends on difficulty)!
-    if (canTrigger && isGiantThreatActive() && !state.giantHookTriggeredThisMonth && state.monthElapsed >= state.giantHookTriggerAt) {
+    // Giant Leviathan Hook OR Giant Fish Crash into cabin (blocked while Safe Waters buff is active!)
+    if (canTrigger && isGiantThreatActive() && !state.buffs.leviathan_ward && !state.giantHookTriggeredThisMonth && state.monthElapsed >= state.giantHookTriggerAt) {
       const kind = Math.random() < 0.5 ? 'giant_hook' : 'giant_crash';
       startGiantThreat(kind, whileFishing);
       return;
     }
 
-    // Closed Season: 1-2 Warden raids per month (reduced by Advanced License) — triggers even while fishing!
+    // Closed Season: Warden raids — triggers even while fishing!
     if (canTrigger && state.isClosedSeason() && state.raidsDoneThisMonth < state.maxRaidsThisMonth && state.monthElapsed >= state.nextRaidAt) {
       state.raidsDoneThisMonth++;
       if (state.raidsDoneThisMonth < state.maxRaidsThisMonth) {
-        state.nextRaidAt = Math.min(GAME_DATA.config.monthDurationSec - 4, state.monthElapsed + 8 + Math.random() * 5);
+        const gap = isQuotaEndless() ? (28 + Math.random() * 14) : (8 + Math.random() * 5);
+        state.nextRaidAt = Math.min(cycleSec - 8, state.monthElapsed + gap);
       } else {
         state.nextRaidAt = 999;
       }
@@ -442,9 +639,20 @@
       return;
     }
 
-    // Fishing Season: Doorstep Buyer visit — triggers even while fishing!
-    if (canTrigger && !state.isClosedSeason() && !state.eventTriggeredThisMonth && state.monthElapsed >= state.eventTriggerAt) {
-      state.eventTriggeredThisMonth = true;
+    // Buyer visits: in New Endless Mode, multiple buyers visit in Winter (or during Smuggler Rush)
+    const triggerBuyerNow = isQuotaEndless()
+      ? (state.buyersDoneThisSeason < state.maxBuyersThisSeason && state.monthElapsed >= state.nextBuyerAt)
+      : (!state.isClosedSeason() && !state.eventTriggeredThisMonth && state.monthElapsed >= state.eventTriggerAt);
+
+    if (canTrigger && triggerBuyerNow) {
+      if (isQuotaEndless()) {
+        state.buyersDoneThisSeason++;
+        state.nextBuyerAt = state.buyersDoneThisSeason < state.maxBuyersThisSeason
+          ? Math.min(cycleSec - 10, state.monthElapsed + 26 + Math.random() * 14)
+          : 999;
+      } else {
+        state.eventTriggeredThisMonth = true;
+      }
       if (whileFishing) {
         state.activeCabinEvent = 'buyer';
         Audio8Bit.knock();
@@ -460,10 +668,178 @@
       return;
     }
 
-    // Month complete when clock completes 1 full circle
-    if (state.monthElapsed >= GAME_DATA.config.monthDurationSec) {
-      advanceMonthRealTime();
+    // Cycle complete when clock completes 1 full circle
+    if (state.monthElapsed >= cycleSec) {
+      if (isQuotaEndless()) handleQuotaSeasonEnd();
+      else advanceMonthRealTime();
     }
+  }
+
+  // =========================================================
+  // NEW ENDLESS MODE — SEASONAL RENT, PENALTY & PERK CRATE
+  // =========================================================
+  function paySeasonalRent() {
+    if (!isQuotaEndless()) return;
+    if (state.rentQuota <= 0) {
+      Audio8Bit.click();
+      advanceQuotaSeason('Winter prep finished! Spring Closed Season begins.');
+      return;
+    }
+    if (state.cash < state.rentQuota) {
+      Audio8Bit.fail();
+      log(`Need $${state.rentQuota - state.cash} more to pay seasonal rent ($${state.rentQuota})!`);
+      return;
+    }
+    const paid = state.rentQuota;
+    state.cash -= paid;
+    state.rentSurcharge = 0;
+    state.rentDiscountNext = false;
+    Audio8Bit.catchWin();
+    log(`Paid $${paid} seasonal rent on time! Pick a Seasonal Bonus Crate!`);
+    openPerkModal(paid);
+  }
+
+  function openPerkModal(paidAmount) {
+    state.phase = 'perk';
+    $('panel-modal').classList.add('hidden');
+    $('bank-overlay').classList.add('hidden');
+    if ($('repair-popup')) $('repair-popup').classList.add('hidden');
+    const pool = [...GAME_DATA.quotaPerks];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const choices = pool.slice(0, 3);
+    $('perk-title').textContent = `RENT PAID ($${paidAmount})!`;
+    const grid = $('perk-choices');
+    grid.innerHTML = '';
+    choices.forEach((p) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'perk-card';
+      btn.innerHTML = `<div class="perk-card-title">${p.name}</div><div class="perk-card-desc">${p.desc}</div>`;
+      btn.addEventListener('click', () => applyQuotaPerk(p));
+      grid.appendChild(btn);
+    });
+    $('perk-modal').classList.remove('hidden');
+    updateHUD();
+  }
+
+  function applyQuotaPerk(perk) {
+    Audio8Bit.coins();
+    $('perk-modal').classList.add('hidden');
+    let msg = `Claimed ${perk.name}! `;
+    if (perk.id === 'perk_shells') {
+      state.inventory.item_shotgun_shell = (state.inventory.item_shotgun_shell || 0) + 2;
+      state.warmth = Math.min(100, state.warmth + 25);
+    } else if (perk.id === 'perk_krill') {
+      state.inventory.bait_krill = (state.inventory.bait_krill || 0) + 5;
+      state.stamina = Math.min(200, state.stamina + 35);
+      revealOvercapStamina();
+    } else if (perk.id === 'perk_patch') {
+      const brokenKey = ['windowBroken', 'wallBroken', 'doorBroken', 'floorBroken'].find((k) => state.cabinDamage && state.cabinDamage[k]);
+      if (brokenKey) {
+        state.cabinDamage[brokenKey] = false;
+        if (state.cabinDamageCosts) delete state.cabinDamageCosts[brokenKey];
+        msg += 'Repaired 1 cabin crack for free! ';
+      } else {
+        state.cash += 120;
+        msg += 'No cracks — received $120 cash rebate! ';
+      }
+    } else if (perk.id === 'perk_taxbreak') {
+      state.rentDiscountNext = true;
+    } else if (perk.id === 'perk_charm') {
+      state.buffs.market_luck = true;
+      state.buffs.leviathan_ward = 2;
+    }
+    state.phase = 'cabin';
+    advanceQuotaSeason(msg, perk.id === 'perk_charm');
+  }
+
+  function handleQuotaSeasonEnd() {
+    if (state.phase === 'fishing') endFishing(false, 'Season ended!');
+    if (state.rentQuota <= 0) {
+      advanceQuotaSeason('Winter ended! Spring Closed Season begins.');
+      return;
+    }
+    if (state.cash >= state.rentQuota) {
+      paySeasonalRent();
+      return;
+    }
+    const seized = Math.floor(state.cash * 0.5);
+    state.cash -= seized;
+    state.rentStrikes = (state.rentStrikes || 0) + 1;
+    state.rentSurcharge = (state.rentSurcharge || 0) + GAME_DATA.config.quotaLateFee;
+    state.warmth = Math.max(5, state.warmth - 20);
+    state.stamina = Math.max(0, state.stamina - 20);
+    const intact = ['windowBroken', 'wallBroken', 'doorBroken', 'floorBroken'].filter((k) => !state.cabinDamage[k]);
+    let crackMsg = '';
+    if (intact.length > 0) {
+      const pick = intact[Math.floor(Math.random() * intact.length)];
+      state.cabinDamage[pick] = true;
+      getDamageCost(pick);
+      crackMsg = ` Landlord smashed your ${DAMAGE_META[pick].name}!`;
+    }
+    Audio8Bit.fail();
+    if (state.rentStrikes >= GAME_DATA.config.quotaMaxRentStrikes) {
+      clearSave();
+      triggerEnding(
+        'EVICTED FROM CABIN',
+        `You missed ${state.rentStrikes} seasonal rent quotas in New Endless Mode!\nSurvived to Year ${state.year} ${getCurrentSeasonObj().name} | Fish Caught: ${state.stats.fishCaught} | Total Sales: $${state.stats.fishSalesEarned || 0}`
+      );
+      return;
+    }
+    advanceQuotaSeason(`MISSED RENT ($${state.rentQuota})! Seized $${seized}, -20 TEMP/STAM, Debt Strike ${state.rentStrikes}/${GAME_DATA.config.quotaMaxRentStrikes}!${crackMsg}`);
+  }
+
+  function advanceQuotaSeason(prefixMsg = '', keepCharmBuffs = false) {
+    state.monthElapsed = 0;
+    const extraHoles = (state.upgrades.upg_hole2 ? 1 : 0) + (state.upgrades.upg_hole3 ? 1 : 0) + (state.upgrades.upg_hole4 ? 1 : 0);
+    const activeHelpers = Math.min(state.fishHelpers || 0, extraHoles);
+    let extraMsg = '';
+    if (activeHelpers > 0) {
+      const totalCaught = activeHelpers * 3;
+      const normalPool = GAME_DATA.fish.filter((f) => f.tier <= 2);
+      for (let i = 0; i < totalCaught; i++) {
+        const caught = normalPool[Math.floor(Math.random() * normalPool.length)];
+        state.cooler.push(caught.id);
+        state.stats.fishCaught++;
+      }
+      extraMsg += ` ${activeHelpers} Helper(s) caught ${totalCaught} fish!`;
+    }
+    if (state.bankLoan > 0) {
+      state.bankLoan += GAME_DATA.config.bankMonthlyInterest;
+      extraMsg += ` Bank interest +$${GAME_DATA.config.bankMonthlyInterest}.`;
+    }
+
+    state.seasonIndex = ((state.seasonIndex || 0) + 1) % 4;
+    if (state.seasonIndex === 0) state.year++;
+    state.month = [1, 4, 7, 10][state.seasonIndex];
+    const nextSeason = getCurrentSeasonObj();
+    if (!nextSeason.legal) {
+      state.quotaStage = (state.quotaStage || 0) + 1;
+    }
+    state.rentQuota = computeQuotaRent();
+    state.seasonModId = rollSeasonModifier();
+    const mod = getActiveSeasonMod();
+
+    state.buffs.iron_grip = false;
+    state.buffs.quick_hands = false;
+    state.buffs.thermal_core = false;
+    state.buffs.lucky_lure = false;
+    if (!keepCharmBuffs) {
+      state.buffs.market_luck = false;
+      if (state.buffs.leviathan_ward) {
+        state.buffs.leviathan_ward = typeof state.buffs.leviathan_ward === 'number' ? state.buffs.leviathan_ward - 1 : 0;
+        if (state.buffs.leviathan_ward <= 0) state.buffs.leviathan_ward = false;
+      }
+    }
+    scheduleMonthEvents();
+    resetHiddenItems();
+    saveGame();
+    updateHUD();
+    const rentTxt = state.rentQuota > 0 ? `Rent Quota: $${state.rentQuota} in 2:00!` : 'Legal Fishing — No Rent!';
+    log(`${prefixMsg} Y${state.year} ${nextSeason.name} — ${rentTxt} [${mod ? mod.name + ': ' + mod.desc : ''}]${extraMsg}`);
   }
 
   function getHelperCatchPerMonth(month) {
@@ -524,6 +900,13 @@
     scheduleMonthEvents();
     state.buffs.iron_grip = false;
     state.buffs.quick_hands = false;
+    state.buffs.thermal_core = false;
+    state.buffs.lucky_lure = false;
+    state.buffs.market_luck = false;
+    if (state.buffs.leviathan_ward) {
+      state.buffs.leviathan_ward = typeof state.buffs.leviathan_ward === 'number' ? state.buffs.leviathan_ward - 1 : 0;
+      if (state.buffs.leviathan_ward <= 0) state.buffs.leviathan_ward = false;
+    }
     resetHiddenItems();
     saveGame();
 
@@ -579,16 +962,30 @@
     // Deduct -1% line durability for casting into the ice hole
     damageLinePct(1);
 
-    // Choose potential fish matched to Hook fishTier
-    const pool = GAME_DATA.fish.filter((f) => f.tier <= rig.fishTier);
-    const targetFish = pool[Math.floor(Math.random() * pool.length)];
+    // Choose potential fish matched to Bait (Worm=T1-2, Krill=T1-3) & Hook (LV.3=T4, LV.4=T5)
+    const pool = GAME_DATA.fish.filter((f) => f.tier <= rig.maxFishTier);
+    const mod = getActiveSeasonMod();
+    const modRare = (mod && mod.rareBonus) ? mod.rareBonus : 1.0;
+    const rareBoost = ((rig.baitId === 'bait_krill' || state.buffs.lucky_lure) ? 1.55 : 1.0) * modRare;
+    const weights = pool.map((f) => Math.pow(rareBoost, f.tier - 1));
+    const totalW = weights.reduce((a, b) => a + b, 0);
+    let roll = Math.random() * totalW;
+    let targetFish = pool[0];
+    for (let i = 0; i < pool.length; i++) {
+      roll -= weights[i];
+      if (roll <= 0) { targetFish = pool[i]; break; }
+    }
 
-    // Bite wait time: default 4-9s (always <= 10s), shortened by Hook/Bait or future speed part
-    const rawWait = (4.0 + Math.random() * 5.0) / (rig.hookRate || 1.0);
-    const waitSec = Math.max(1.5, Math.min(10.0, rawWait));
+    // Base bite wait time by bait: No bait = 7-8.5s, Worm = 4-5s, Red Krill = 3-4s; sped up by Hook & Lucky Lure
+    const hookObj = getGearObj('hooks', state.equipped.hook);
+    const hookSpeed = (hookObj.biteSpeedMult || 1.0) * (state.buffs.lucky_lure ? 1.4 : 1.0);
+    let baseWait = 7.0 + Math.random() * 1.5;
+    if (rig.baitId === 'bait_worm') baseWait = 4.0 + Math.random() * 1.0;
+    else if (rig.baitId === 'bait_krill') baseWait = 3.0 + Math.random() * 1.0;
+    const waitSec = Math.max(0.9, Math.min(9.5, baseWait / hookSpeed));
 
     // QTE hits required: 2-4 zones depending on fish tier
-    const minZones = Math.min(4, targetFish.tier + 1); // T1: 2-3, T2: 3-4, T3: 4
+    const minZones = Math.min(4, targetFish.tier + 1); // T1: 2-3, T2: 3-4, T3-T5: 4
     const totalZones = Math.min(4, minZones + Math.floor(Math.random() * 2));
     const prevSwimmers = (state.fishing && state.fishing.swimmers && state.fishing.swimmers.length)
       ? state.fishing.swimmers
@@ -762,8 +1159,8 @@
         f.isPulling = false;
         $('fish-status').textContent = `OUT OF STAMINA! Eat fish in Cooler! (${f.hits}/${f.totalZones})`;
       } else {
-        // Holding [W] drains 1 Stamina per second
-        state.stamina = Math.max(0, state.stamina - 1.0 * dt);
+        // Holding [W] drains 0.8 Stamina per second (80% of original drain)
+        state.stamina = Math.max(0, state.stamina - 0.8 * dt);
         const mode = rig.pullMode;
         const targetX = (mode >= 2 && f.zone) ? f.zone.x : 120;
         const targetY = (mode >= 2 && f.zone) ? f.zone.y : 42;
@@ -903,8 +1300,8 @@
     if (f.inZone) {
       f.hits++;
       f.capture = Math.min(100, (f.hits / f.totalZones) * 100);
-      // Capture does NOT lower tension; each capture hit drains 3 Stamina
-      state.stamina = Math.max(0, state.stamina - 3);
+      // Capture does NOT lower tension; each capture hit drains 2.4 Stamina (80% of original drain)
+      state.stamina = Math.max(0, state.stamina - 2.4);
       f.flashTimer = 0.22;
       f.flashType = 'hit';
       Audio8Bit.bite();
@@ -981,10 +1378,7 @@
     const isCrash = state.phase === 'giant_crash' || state.activeCabinEvent === 'giant_crash';
     const shotgunCost = getPrice(350);
     const shellCost = getPrice(130);
-    if (state.phase === 'fishing') {
-      btn.disabled = true;
-      btn.textContent = 'PULL UP [ESC] FIRST!';
-    } else if (!state.upgrades.upg_shotgun) {
+    if (!state.upgrades.upg_shotgun) {
       btn.disabled = true;
       btn.textContent = `NEED SHOTGUN ($${shotgunCost})`;
     } else if (shells <= 0) {
@@ -1006,37 +1400,31 @@
       state.phase = kind;
       $('panel-modal').classList.add('hidden');
       $('bank-overlay').classList.add('hidden');
+      if ($('repair-popup')) $('repair-popup').classList.add('hidden');
     }
     Audio8Bit.giantHook();
 
-    // Both Giant Hook & Giant Fish Crash damage the cabin structure!
-    const winCost = getPrice(GAME_DATA.config.windowRepairCost);
-    const wallCost = getPrice(GAME_DATA.config.wallRepairCost);
+    // Both Giant Hook & Giant Fish Crash can crack Window, Wall, Door, or Floor ($200-$300 repair)!
+    const preferred = kind === 'giant_crash'
+      ? ['windowBroken', 'doorBroken', 'floorBroken', 'wallBroken']
+      : ['wallBroken', 'floorBroken', 'windowBroken', 'doorBroken'];
+    const unbroken = preferred.filter((k) => !state.cabinDamage[k]);
     let dmgNote = '';
+    if (unbroken.length > 0) {
+      const pickPool = unbroken.slice(0, Math.min(2, unbroken.length));
+      const chosen = pickPool[Math.floor(Math.random() * pickPool.length)];
+      state.cabinDamage[chosen] = true;
+      if (!state.cabinDamageCosts) state.cabinDamageCosts = {};
+      const cost = rollRepairCost();
+      state.cabinDamageCosts[chosen] = cost;
+      dmgNote = ` ${DAMAGE_META[chosen].name} ($${cost} to repair, +1%/sec cold)!`;
+    }
     if (kind === 'giant_crash') {
-      if (!state.cabinDamage.windowBroken) {
-        state.cabinDamage.windowBroken = true;
-        dmgNote = ` Window smashed ($${winCost} to repair)!`;
-      } else if (!state.cabinDamage.wallBroken) {
-        state.cabinDamage.wallBroken = true;
-        dmgNote = ` Cabin wall smashed ($${wallCost} to repair)!`;
-      }
       $('hook-banner-title').textContent = '! GIANT FISH CRASHED INTO CABIN !';
-      $('hook-banner-sub').textContent = whileFishing
-        ? 'EXIT FISHING [ESC] THEN BLAST IT WITH YOUR SHOTGUN!'
-        : 'Blast the Giant Fish with your Shotgun (1 shell) before it drags you out!';
+      $('hook-banner-sub').textContent = 'Blast the Giant Fish [F] (1 shell) — or open SHOP to buy shells!';
     } else {
-      if (!state.cabinDamage.wallBroken) {
-        state.cabinDamage.wallBroken = true;
-        dmgNote = ` Giant hook ripped the wall ($${wallCost} to repair)!`;
-      } else if (!state.cabinDamage.windowBroken) {
-        state.cabinDamage.windowBroken = true;
-        dmgNote = ` Giant hook shattered the window ($${winCost} to repair)!`;
-      }
       $('hook-banner-title').textContent = '! GIANT FISH HOOK IN CABIN !';
-      $('hook-banner-sub').textContent = whileFishing
-        ? 'EXIT FISHING [ESC] THEN BLAST THE HOOK WITH YOUR SHOTGUN!'
-        : 'Shoot the giant hook (1 shell) before your cabin gets reeled under the ice!';
+      $('hook-banner-sub').textContent = 'Shoot the Giant Hook [F] (1 shell) — or open SHOP to buy shells!';
     }
 
     syncGiantThreatButton();
@@ -1046,8 +1434,8 @@
     if (whileFishing) {
       const bar = $('fish-alert-bar');
       bar.textContent = kind === 'giant_crash'
-        ? '! GIANT FISH IN CABIN — PRESS [ESC] TO PULL UP & SHOOT !'
-        : '! GIANT HOOK IN CABIN — PRESS [ESC] TO PULL UP & SHOOT !';
+        ? '! GIANT FISH IN CABIN — PRESS [F] OR CLICK SHOOT IMMEDIATELY !'
+        : '! GIANT HOOK IN CABIN — PRESS [F] OR CLICK SHOOT IMMEDIATELY !';
       bar.classList.remove('hidden');
     }
 
@@ -1076,25 +1464,33 @@
   }
 
   function shootGiantHook() {
-    if (state.phase !== 'giant_hook' && state.phase !== 'giant_crash') return;
+    const isDirect = state.phase === 'giant_hook' || state.phase === 'giant_crash';
+    const isFishingGiant = state.phase === 'fishing' && (state.activeCabinEvent === 'giant_hook' || state.activeCabinEvent === 'giant_crash');
+    if (!isDirect && !isFishingGiant) return;
     const shotgunCost = getPrice(350);
     const shellCost = getPrice(130);
     if (!state.upgrades.upg_shotgun) {
       Audio8Bit.fail();
-      log(`You have no Cabin Shotgun! Buy it in Cabin Upgrades ($${shotgunCost}).`);
+      log(`You have no Cabin Shotgun! Click SHOP to buy it ($${shotgunCost}).`);
       return;
     }
     const shells = state.inventory.item_shotgun_shell || 0;
     if (shells <= 0) {
       Audio8Bit.fail();
-      log(`OUT OF AMMO! Buy Shotgun Shells ($${shellCost} each) in Shop -> Bait & Items!`);
+      log(`OUT OF AMMO! Click SHOP to buy Shotgun Shells ($${shellCost} each)!`);
       return;
     }
     state.inventory.item_shotgun_shell--;
-    const wasCrash = state.phase === 'giant_crash';
+    const wasCrash = state.phase === 'giant_crash' || state.activeCabinEvent === 'giant_crash';
     Audio8Bit.shotgun();
     $('giant-hook-banner').classList.add('hidden');
-    state.phase = 'cabin';
+    $('panel-modal').classList.add('hidden');
+    if (isFishingGiant) {
+      state.activeCabinEvent = null;
+      $('fish-alert-bar').classList.add('hidden');
+    } else {
+      state.phase = 'cabin';
+    }
     state.stats.hooksShot = (state.stats.hooksShot || 0) + 1;
     log(wasCrash
       ? `BOOM! Blasted the Giant Fish back out! (${state.inventory.item_shotgun_shell} shell(s) left — repair cabin damage in Shop!)`
@@ -1121,14 +1517,12 @@
     state.raidNoKnock = Math.random() < 0.35;
 
     resetHiddenItems();
-    $('raid-banner-sub').textContent = whileFishing
-      ? 'PULL UP [ESC] FIRST, THEN CLICK GEAR TO HIDE!'
-      : 'CLICK EXPOSED GEAR & ICE HOLES TO HIDE!';
+    $('raid-banner-sub').textContent = 'CLICK EXPOSED GEAR & ICE HOLES TO HIDE NOW!';
     if (whileFishing) {
       const bar = $('fish-alert-bar');
       bar.textContent = state.raidNoKnock
-        ? '! NO-KNOCK RAID — PRESS [ESC] TO PULL UP & HIDE GEAR !'
-        : '! WARDEN RAID — PRESS [ESC] TO PULL UP & HIDE GEAR !';
+        ? '! NO-KNOCK RAID — CLICK CABIN GEAR TO HIDE IMMEDIATELY !'
+        : '! WARDEN RAID — CLICK CABIN GEAR TO HIDE IMMEDIATELY !';
       bar.classList.remove('hidden');
     }
 
@@ -1159,7 +1553,8 @@
   function updateRaidHide(dt) {
     state.raidTimer -= dt;
     $('raid-timer').textContent = `${Math.max(0, state.raidTimer).toFixed(1)}s`;
-    const allHidden = state.phase === 'raid_hide' && countUnhiddenItems() === 0;
+    const raidNow = state.phase === 'raid_hide' || state.activeCabinEvent === 'raid_hide';
+    const allHidden = raidNow && countUnhiddenItems() === 0;
     if (state.raidTimer <= 0 || allHidden) {
       $('raid-banner').classList.add('hidden');
       resetFishingIdleUI();
@@ -1474,9 +1869,13 @@
   // MINECRAFT-STYLE 5-SLOT WORKBENCH, SHOP & COOLER
   // =========================================================
   function openPanel(mode) {
-    if (state.phase !== 'cabin') return;
+    const resolvedMode = mode === 'shop_gear' ? 'shop_items' : mode;
+    const isShopMode = resolvedMode === 'shop_items' || resolvedMode === 'shop_cabin';
+    const giantThreatNow = state.phase === 'giant_hook' || state.phase === 'giant_crash'
+      || state.activeCabinEvent === 'giant_hook' || state.activeCabinEvent === 'giant_crash';
+    if (state.phase !== 'cabin' && !(isShopMode && giantThreatNow)) return;
     Audio8Bit.click();
-    currentPanelTab = mode;
+    currentPanelTab = resolvedMode;
     $('panel-modal').classList.remove('hidden');
     renderPanel();
   }
@@ -1511,6 +1910,36 @@
     Sprites8Bit.drawRodDiagram(rodCanvas, tiers, selectedWbSlot);
     diagWrap.appendChild(rodCanvas);
 
+    // Compact Bait Selector docked right on the Rod Diagram area (with live quantities)
+    const baitDock = document.createElement('div');
+    baitDock.className = 'wb-bait-dock';
+    const baitTitle = document.createElement('div');
+    baitTitle.className = 'wb-bait-dock-title';
+    baitTitle.textContent = 'SELECT BAIT:';
+    baitDock.appendChild(baitTitle);
+    const baitChips = document.createElement('div');
+    baitChips.className = 'wb-bait-chips';
+    GAME_DATA.items.filter((i) => i.category === 'bait').forEach((b) => {
+      const qty = state.inventory[b.id] || 0;
+      const isEq = state.equipped.bait === b.id;
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'wb-bait-chip' + (isEq ? ' active' : '');
+      chip.appendChild(makeShopIcon(b.icon, b.tier));
+      const lbl = document.createElement('span');
+      lbl.innerHTML = `${b.name.replace(' Pack', '')} <b>x${qty}</b>`;
+      chip.appendChild(lbl);
+      chip.addEventListener('click', () => {
+        Audio8Bit.click();
+        state.equipped.bait = b.id;
+        renderPanel();
+        saveGame();
+      });
+      baitChips.appendChild(chip);
+    });
+    baitDock.appendChild(baitChips);
+    diagWrap.appendChild(baitDock);
+
     const pills = document.createElement('div');
     pills.className = 'wb-part-pills';
     slotDefs.forEach((s) => {
@@ -1540,7 +1969,7 @@
       <div>QTE Circle Radius: <b>${rig.qteRadius}px</b></div>
       <div>[W] Pull Control: <b>${pullDesc} (LV.${rig.pullMode})</b></div>
       <div>Side Red Zones: <b>${rig.redZoneWidth}px</b> | Line Dur: <b>${Math.round((dur.cur / dur.max) * 100)}%</b></div>
-      <div>Fish Speed: <b>${Math.round(rig.fishSpeedMult * 100)}%</b> | Max Fish: <b>T${rig.fishTier}</b></div>`;
+      <div>Bite Speed: <b>${rig.biteSpeedMult.toFixed(2)}x</b> | Max Fish: <b>T${rig.maxFishTier}</b></div>`;
     side.appendChild(statsBox);
 
     if (dur.cur < dur.max) {
@@ -1562,9 +1991,10 @@
       side.appendChild(repBtn);
     }
 
-    // Selected part detail + quick upgrade link (auto-equipped on upgrade)
+    // Selected part detail + direct in-workbench UPGRADE button
     const selDef = slotDefs.find((s) => s.key === selectedWbSlot) || slotDefs[0];
     const eqObj = getGearObj(selDef.key, state.equipped[selDef.eqKey]);
+    const nextObj = GAME_DATA.gear[selDef.key].find((g) => g.tier === eqObj.tier + 1);
     const invWrap = document.createElement('div');
     invWrap.className = 'wb-inventory-grid';
 
@@ -1580,46 +2010,46 @@
     curLeft.appendChild(makeShopIcon(eqObj.icon, eqObj.tier));
     const curInfo = document.createElement('div');
     curInfo.className = 'item-info';
-    curInfo.innerHTML = `<div class="item-name">${eqObj.name} <span class="tier-tag tier-${eqObj.tier}">LV.${eqObj.tier}</span></div><div class="item-meta">${eqObj.desc}</div>`;
+    curInfo.innerHTML = `<div class="item-name">${eqObj.name} <span class="tier-tag tier-${eqObj.tier}">LV.${eqObj.tier}</span></div><div class="item-meta">Current: ${eqObj.desc}</div>`;
     curLeft.appendChild(curInfo);
     curRow.appendChild(curLeft);
     invWrap.appendChild(curRow);
 
-    // Active Bait selector
-    const baitHeading = document.createElement('div');
-    baitHeading.className = 'wb-stats-title';
-    baitHeading.style.marginTop = '6px';
-    baitHeading.textContent = 'ACTIVE BAIT';
-    invWrap.appendChild(baitHeading);
+    // Direct Upgrade Card for the selected rod part
+    const upgRow = document.createElement('div');
+    upgRow.className = 'item-row wb-upgrade-row';
+    if (nextObj) {
+      const cost = getPrice(nextObj.price);
+      const uLeft = document.createElement('div');
+      uLeft.className = 'item-left';
+      uLeft.appendChild(makeShopIcon(nextObj.icon, nextObj.tier));
+      const uInfo = document.createElement('div');
+      uInfo.className = 'item-info';
+      uInfo.innerHTML = `<div class="item-name" style="color:#ffd166">NEXT: ${nextObj.name} <span class="tier-tag tier-${nextObj.tier}">LV.${nextObj.tier}</span></div><div class="item-meta">Upgrade Effect: ${nextObj.desc}</div>`;
+      uLeft.appendChild(uInfo);
 
-    GAME_DATA.items.filter((i) => i.category === 'bait').forEach((b) => {
-      const qty = state.inventory[b.id] || 0;
-      const isEq = state.equipped.bait === b.id;
-      const row = document.createElement('div');
-      row.className = 'item-row';
-
-      const left = document.createElement('div');
-      left.className = 'item-left';
-      left.appendChild(makeShopIcon(b.icon, b.tier));
-      const info = document.createElement('div');
-      info.className = 'item-info';
-      info.innerHTML = `<div class="item-name">${b.name} (x${qty})</div>`;
-      left.appendChild(info);
-
-      const act = document.createElement('div');
-      act.className = 'item-actions';
-      const btn = makeBtn(isEq ? 'ACTIVE' : 'USE', isEq ? 'primary small' : 'small', () => {
-        state.equipped.bait = b.id;
+      const uAct = document.createElement('div');
+      uAct.className = 'item-actions';
+      const upgBtn = makeBtn(`▲ UPGRADE $${cost}`, 'primary', () => {
+        if (state.cash < cost) return Audio8Bit.fail();
+        state.cash -= cost;
+        if (!state.ownedGear[selDef.key].includes(nextObj.id)) state.ownedGear[selDef.key].push(nextObj.id);
+        state.equipped[selDef.eqKey] = nextObj.id;
+        if (selDef.key === 'lines') state.lineDurability[nextObj.id] = nextObj.maxDurability;
+        Audio8Bit.coins();
+        log(`Upgraded ${selDef.label} to ${nextObj.name} (LV.${nextObj.tier})!`);
+        updateHUD();
         renderPanel();
         saveGame();
       });
-      if (isEq) btn.disabled = true;
-      act.appendChild(btn);
-
-      row.appendChild(left);
-      row.appendChild(act);
-      invWrap.appendChild(row);
-    });
+      if (state.cash < cost) upgBtn.disabled = true;
+      uAct.appendChild(upgBtn);
+      upgRow.appendChild(uLeft);
+      upgRow.appendChild(uAct);
+    } else {
+      upgRow.innerHTML = `<div class="item-info"><div class="item-name" style="color:#95d5b2">${eqObj.name} <span class="tier-tag tier-4">MAX LV.4</span></div><div class="item-meta">This part is already fully upgraded!</div></div>`;
+    }
+    invWrap.appendChild(upgRow);
 
     side.appendChild(invWrap);
     wrap.appendChild(diagWrap);
@@ -1644,83 +2074,20 @@
     bodyEl.innerHTML = '';
 
     if (currentPanelTab === 'rig') {
-      titleEl.textContent = 'ROD WORKBENCH (AUTO-EQUIPPED)';
+      titleEl.textContent = `ROD WORKBENCH ($${state.cash})`;
       renderWorkbench(bodyEl);
       return;
     }
 
-    if (currentPanelTab === 'shop_gear' || currentPanelTab === 'shop_items' || currentPanelTab === 'shop_cabin') {
-      titleEl.textContent = `CABIN CATALOG ($${state.cash})`;
-      tabsEl.appendChild(makeBtn('UPGRADE ROD (LV.1-4)', currentPanelTab === 'shop_gear' ? 'primary small' : 'small', () => { currentPanelTab = 'shop_gear'; renderPanel(); }));
+    if (currentPanelTab === 'shop_items' || currentPanelTab === 'shop_cabin') {
+      titleEl.textContent = `CABIN SHOP ($${state.cash})`;
       tabsEl.appendChild(makeBtn('BAIT & ITEMS', currentPanelTab === 'shop_items' ? 'primary small' : 'small', () => { currentPanelTab = 'shop_items'; renderPanel(); }));
       tabsEl.appendChild(makeBtn('CABIN UPGRADES', currentPanelTab === 'shop_cabin' ? 'primary small' : 'small', () => { currentPanelTab = 'shop_cabin'; renderPanel(); }));
 
-      if (currentPanelTab === 'shop_gear') {
-        // Strict sequential upgrades: LV.1 -> LV.2 -> LV.3 -> LV.4 (cannot skip tiers!)
-        const slotMeta = [
-          { slot: 'rodBlanks', eqKey: 'rodBlank', label: 'ROD BLANK (QTE SIZE)' },
-          { slot: 'reels', eqKey: 'reel', label: 'REEL (PULL CONTROL)' },
-          { slot: 'lines', eqKey: 'line', label: 'FISHING LINE (RED ZONE)' },
-          { slot: 'hooks', eqKey: 'hook', label: 'HOOK (FISH SPEED)' }
-        ];
-
-        slotMeta.forEach(({ slot, eqKey, label }) => {
-          const list = GAME_DATA.gear[slot];
-          const curObj = getGearObj(slot, state.equipped[eqKey]);
-          const nextObj = list.find((g) => g.tier === curObj.tier + 1);
-
-          const row = document.createElement('div');
-          row.className = 'item-row';
-
-          const left = document.createElement('div');
-          left.className = 'item-left';
-          const showObj = nextObj || curObj;
-          left.appendChild(makeShopIcon(showObj.icon, showObj.tier));
-
-          const info = document.createElement('div');
-          info.className = 'item-info';
-          if (nextObj) {
-            info.innerHTML = `
-              <div class="item-name">[${label}] ${curObj.name} &rarr; ${nextObj.name} <span class="tier-tag tier-${nextObj.tier}">LV.${nextObj.tier}</span></div>
-              <div class="item-meta">Current: LV.${curObj.tier} &bull; Next: ${nextObj.desc}</div>`;
-          } else {
-            info.innerHTML = `
-              <div class="item-name">[${label}] ${curObj.name} <span class="tier-tag tier-4">MAX LV.4</span></div>
-              <div class="item-meta">Fully upgraded! ${curObj.desc}</div>`;
-          }
-          left.appendChild(info);
-
-          const act = document.createElement('div');
-          act.className = 'item-actions';
-          if (nextObj) {
-            const cost = getPrice(nextObj.price);
-            const btn = makeBtn(`UPGRADE $${cost}`, 'primary', () => {
-              if (state.cash < cost) return Audio8Bit.fail();
-              state.cash -= cost;
-              if (!state.ownedGear[slot].includes(nextObj.id)) state.ownedGear[slot].push(nextObj.id);
-              state.equipped[eqKey] = nextObj.id; // Auto-equip on upgrade
-              if (slot === 'lines') state.lineDurability[nextObj.id] = nextObj.maxDurability;
-              Audio8Bit.coins();
-              log(`Upgraded ${label} to ${nextObj.name} (LV.${nextObj.tier})!`);
-              updateHUD();
-              renderPanel();
-              saveGame();
-            });
-            if (state.cash < cost) btn.disabled = true;
-            act.appendChild(btn);
-          } else {
-            const btn = makeBtn('MAXED', '', () => {});
-            btn.disabled = true;
-            act.appendChild(btn);
-          }
-
-          row.appendChild(left);
-          row.appendChild(act);
-          bodyEl.appendChild(row);
-        });
-      } else if (currentPanelTab === 'shop_items') {
+      if (currentPanelTab === 'shop_items') {
         GAME_DATA.items.forEach((it) => {
           const qty = state.inventory[it.id] || 0;
+          const isOneTimeOwned = !!(it.oneTime && qty >= 1);
           const row = document.createElement('div');
           row.className = 'item-row';
 
@@ -1729,22 +2096,37 @@
           left.appendChild(makeShopIcon(it.icon, it.tier));
           const info = document.createElement('div');
           info.className = 'item-info';
-          info.innerHTML = `<div class="item-name">${it.name} (Owned: ${qty})</div><div class="item-meta">${it.desc} (+${it.qtyPerBuy} per buy)</div>`;
+          const ownLabel = it.oneTime ? (isOneTimeOwned ? 'WORN' : 'Not Owned') : `Owned: ${qty}`;
+          info.innerHTML = `<div class="item-name">${it.name} (${ownLabel})</div><div class="item-meta">${it.desc}${it.oneTime ? '' : ` (+${it.qtyPerBuy} per buy)`}</div>`;
           left.appendChild(info);
 
           const act = document.createElement('div');
           act.className = 'item-actions';
+          if (it.id === 'item_bread' && qty > 0) {
+            act.appendChild(makeBtn(`EAT (+${it.staminaRestore})`, 'warn small', () => {
+              state.inventory.item_bread--;
+              state.stamina = Math.min(200, state.stamina + it.staminaRestore);
+              revealOvercapStamina();
+              Audio8Bit.cook();
+              log(`Ate ${it.name}! (+${it.staminaRestore} STAM -> ${Math.round(state.stamina)}%/200%)`);
+              updateHUD();
+              renderPanel();
+              saveGame();
+            }));
+          }
           const cost = getPrice(it.price);
-          const btn = makeBtn(`BUY $${cost}`, 'primary', () => {
-            if (state.cash < cost) return Audio8Bit.fail();
+          const btn = makeBtn(isOneTimeOwned ? 'WORN (-35% COLD)' : `BUY $${cost}`, isOneTimeOwned ? '' : 'primary', () => {
+            if (isOneTimeOwned || state.cash < cost) return Audio8Bit.fail();
             state.cash -= cost;
             state.inventory[it.id] = (state.inventory[it.id] || 0) + it.qtyPerBuy;
             Audio8Bit.coins();
+            if (it.id === 'item_jacket') log('Put on Arctic Down Jacket! Cabin cold drain reduced by 35%!');
+            syncGiantThreatButton();
             updateHUD();
             renderPanel();
             saveGame();
           });
-          if (state.cash < cost) btn.disabled = true;
+          if (isOneTimeOwned || state.cash < cost) btn.disabled = true;
           act.appendChild(btn);
 
           row.appendChild(left);
@@ -1752,13 +2134,11 @@
           bodyEl.appendChild(row);
         });
       } else {
-        // Urgent Cabin Damage Repair Rows (scaled by difficulty)
-        const dmgList = [
-          { key: 'windowBroken', name: 'Repair Smashed Window', cost: getPrice(GAME_DATA.config.windowRepairCost), desc: 'Fixes shattered glass & stops icy cold draft (+8 cold drain/mo).' },
-          { key: 'wallBroken', name: 'Repair Smashed Wall', cost: getPrice(GAME_DATA.config.wallRepairCost), desc: 'Rebuilds smashed cabin planks & stops icy cold draft (+8 cold drain/mo).' }
-        ];
-        dmgList.forEach((d) => {
-          if (!state.cabinDamage || !state.cabinDamage[d.key]) return;
+        // Urgent Cabin Damage Repair Rows (all 4 crack types, $200-$300 each)
+        Object.keys(DAMAGE_META).forEach((key) => {
+          if (!state.cabinDamage || !state.cabinDamage[key]) return;
+          const meta = DAMAGE_META[key];
+          const cost = getDamageCost(key);
           const row = document.createElement('div');
           row.className = 'item-row';
           row.style.borderColor = '#ff6b6b';
@@ -1767,21 +2147,22 @@
           left.appendChild(makeShopIcon('wood', 3));
           const info = document.createElement('div');
           info.className = 'item-info';
-          info.innerHTML = `<div class="item-name" style="color:#ff9999">! ${d.name}</div><div class="item-meta">${d.desc}</div>`;
+          info.innerHTML = `<div class="item-name" style="color:#ff9999">! Repair ${meta.name}</div><div class="item-meta">${meta.desc}</div>`;
           left.appendChild(info);
           const act = document.createElement('div');
           act.className = 'item-actions';
-          const btn = makeBtn(`REPAIR $${d.cost}`, 'danger', () => {
-            if (state.cash < d.cost) return Audio8Bit.fail();
-            state.cash -= d.cost;
-            state.cabinDamage[d.key] = false;
+          const btn = makeBtn(`REPAIR $${cost}`, 'danger', () => {
+            if (state.cash < cost) return Audio8Bit.fail();
+            state.cash -= cost;
+            state.cabinDamage[key] = false;
+            if (state.cabinDamageCosts) delete state.cabinDamageCosts[key];
             Audio8Bit.cook();
-            log(`Repaired cabin (${d.name}) for $${d.cost}!`);
+            log(`Repaired ${meta.name} for $${cost}!`);
             updateHUD();
             renderPanel();
             saveGame();
           });
-          if (state.cash < d.cost) btn.disabled = true;
+          if (state.cash < cost) btn.disabled = true;
           act.appendChild(btn);
           row.appendChild(left);
           row.appendChild(act);
@@ -1811,12 +2192,13 @@
             state.cash -= cost;
             state.upgrades[u.id] = true;
             if (u.id === 'upg_shotgun') {
-              state.inventory.item_shotgun_shell = (state.inventory.item_shotgun_shell || 0) + 1;
+              state.inventory.item_shotgun_shell = (state.inventory.item_shotgun_shell || 0) + 3;
             }
             Audio8Bit.coins();
             log(u.id === 'upg_shotgun'
-              ? `Installed Cabin Shotgun (+1 free shell loaded)! Buy extra shells ($${getPrice(130)}) in Bait & Items.`
+              ? `Installed Cabin Shotgun (+3 free shells loaded on rack)! Buy extra shells ($${getPrice(130)}) in Bait & Items.`
               : `Installed ${u.name} in your cabin!`);
+            syncGiantThreatButton();
             updateHUD();
             renderPanel();
             saveGame();
@@ -1855,6 +2237,31 @@
         bodyEl.appendChild(wRow);
       }
 
+      const breadQty = state.inventory.item_bread || 0;
+      if (breadQty > 0) {
+        const bRow = document.createElement('div');
+        bRow.className = 'item-row';
+        bRow.innerHTML = `
+          <div class="item-info">
+            <div class="item-name">Cabin Bread (x${breadQty})</div>
+            <div class="item-meta">Eat to restore +35 Stamina (stacks secretly up to 200%!).</div>
+          </div>
+          <div class="item-actions"></div>`;
+        bRow.querySelector('.item-actions').appendChild(
+          makeBtn('EAT (+35 STAM)', 'warn', () => {
+            state.inventory.item_bread--;
+            state.stamina = Math.min(200, state.stamina + 35);
+            revealOvercapStamina();
+            Audio8Bit.cook();
+            log(`Ate Cabin Bread! (+35 STAM -> ${Math.round(state.stamina)}%/200%)`);
+            updateHUD();
+            renderPanel();
+            saveGame();
+          })
+        );
+        bodyEl.appendChild(bRow);
+      }
+
       if (state.cooler.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'item-row';
@@ -1865,41 +2272,56 @@
           const f = getFishObj(fid);
           const row = document.createElement('div');
           row.className = 'item-row';
+          row.style.borderColor = f.color || '#7ec8e3';
+          row.style.borderWidth = '3px';
+          const mod = getActiveSeasonMod();
+          const modSell = (mod && mod.sellMult) ? mod.sellMult : 1.0;
+          const luckSell = state.buffs.market_luck ? 1.3 : 1.0;
+          const sellPrice = Math.round(f.price * modSell * luckSell);
           row.innerHTML = `
             <div class="item-info">
-              <div class="item-name">${f.name} ($${f.price})</div>
+              <div class="item-name" style="color:${f.color || '#f4faff'}">${f.name} <span class="tier-tag tier-${Math.min(4, f.tier)}">T${f.tier === 99 ? '★' : f.tier}</span> ($${sellPrice})</div>
               <div class="item-meta">Grill Buff: ${f.buffText}</div>
             </div>
             <div class="item-actions"></div>`;
           const act = row.querySelector('.item-actions');
 
-          act.appendChild(makeBtn(`SELL $${f.price}`, 'primary small', () => {
+          act.appendChild(makeBtn(`SELL $${sellPrice}`, 'primary small', () => {
             state.cooler.splice(idx, 1);
-            state.cash += f.price;
-            state.stats.fishSalesEarned = (state.stats.fishSalesEarned || 0) + f.price;
+            state.cash += sellPrice;
+            state.stats.fishSalesEarned = (state.stats.fishSalesEarned || 0) + sellPrice;
             Audio8Bit.coins();
-            log(`Sold ${f.name} for $${f.price}.`);
+            log(`Sold ${f.name} for $${sellPrice}${(modSell > 1 || luckSell > 1) ? ' (Bonus $!)' : ''}.`);
             updateHUD();
             renderPanel();
             saveGame();
           }));
 
           const hasFireplace = !!state.upgrades.upg_fireplace;
+          const campStam = Math.max(5, Math.round(f.stamina * 0.5));
+          const campWarmth = Math.max(5, Math.round(f.warmth * 0.5));
           const eatBtn = makeBtn(
-            hasFireplace ? `GRILL & EAT (+${f.stamina} STAM)` : 'EAT RAW (+12 STAM)',
+            hasFireplace
+              ? `FIREPLACE GRILL (+${f.stamina}S/+${f.warmth}T)`
+              : `CAMPFIRE GRILL (+${campStam}S/+${campWarmth}T)`,
             'warn small',
             () => {
               state.cooler.splice(idx, 1);
               if (hasFireplace) {
                 state.warmth = Math.min(100, state.warmth + f.warmth);
-                state.stamina = Math.min(100, state.stamina + f.stamina);
-                if (f.buffId) state.buffs[f.buffId] = true;
+                state.stamina = Math.min(200, state.stamina + f.stamina);
+                revealOvercapStamina();
+                if (f.buffId) {
+                  state.buffs[f.buffId] = f.buffId === 'leviathan_ward' ? 2 : true;
+                }
                 Audio8Bit.cook();
-                log(`Grilled & ate ${f.name}! (+${f.stamina} STAM, +${f.warmth} TEMP, ${f.buffText})`);
+                log(`Fireplace-grilled ${f.name}! (+${f.stamina} STAM -> ${Math.round(state.stamina)}%/200%, +${f.warmth} TEMP, ${f.buffText})`);
               } else {
-                state.stamina = Math.min(100, state.stamina + 12);
-                Audio8Bit.click();
-                log(`Ate raw ${f.name} (+12 STAM). Build Brick Fireplace to grill for full stamina & warmth!`);
+                state.warmth = Math.min(100, state.warmth + campWarmth);
+                state.stamina = Math.min(200, state.stamina + campStam);
+                revealOvercapStamina();
+                Audio8Bit.cook();
+                log(`Campfire-grilled ${f.name} (+${campStam} STAM -> ${Math.round(state.stamina)}%/200%, +${campWarmth} TEMP). Upgrade to Brick Fireplace ($50) for full stats & fish buffs!`);
               }
               updateHUD();
               renderPanel();
@@ -1927,12 +2349,15 @@
     const hit = (box, pad = 0) => cx >= box.x - pad && cx <= box.x + box.w + pad && cy >= box.y - pad && cy <= box.y + box.h + pad;
     const H = Sprites8Bit.HOTSPOTS;
 
-    if (state.phase === 'giant_hook' || state.phase === 'giant_crash') {
+    const giantNow = state.phase === 'giant_hook' || state.phase === 'giant_crash'
+      || (state.phase === 'fishing' && (state.activeCabinEvent === 'giant_hook' || state.activeCabinEvent === 'giant_crash'));
+    if (giantNow) {
       if (hit(H.giantHook, isTouch ? 12 : 0)) shootGiantHook();
       return;
     }
 
-    if (state.phase === 'raid_hide') {
+    const raidNow = state.phase === 'raid_hide' || (state.phase === 'fishing' && state.activeCabinEvent === 'raid_hide');
+    if (raidNow) {
       const raidPad = isTouch ? 10 : 0;
       getRequiredHideKeys().forEach((k) => {
         if (!state.hiddenItems[k] && hit(H[k], raidPad)) {
@@ -1956,14 +2381,60 @@
       saveGame();
     } else if (hit(H.bankFlyer, p)) {
       openBankParchment();
-    } else if ((hit(H.window, p) && state.cabinDamage?.windowBroken) || (hit(H.brokenWall, p) && state.cabinDamage?.wallBroken)) {
-      openPanel('shop_cabin');
+    } else if (hit(H.window, p) && state.cabinDamage?.windowBroken) {
+      openRepairPopup('windowBroken');
+    } else if (hit(H.brokenWall, p) && state.cabinDamage?.wallBroken) {
+      openRepairPopup('wallBroken');
+    } else if (hit(H.door, p) && state.cabinDamage?.doorBroken) {
+      openRepairPopup('doorBroken');
+    } else if (hit(H.brokenFloor, p) && state.cabinDamage?.floorBroken) {
+      openRepairPopup('floorBroken');
     } else if (hit(H.hole1, p)) startFishing();
-    else if (hit(H.fireplace, p) && state.upgrades.upg_fireplace) openPanel('cooler');
+    else if (hit(H.fireplace, p)) openPanel('cooler');
     else if (hit(H.rodRack, p)) openPanel('rig');
     else if (hit(H.baitBox, p)) openPanel('shop_items');
     else if (hit(H.bucket, p)) openPanel('cooler');
   });
+
+  let activeRepairKey = null;
+  function openRepairPopup(key) {
+    if (state.phase !== 'cabin' || !state.cabinDamage?.[key]) return;
+    activeRepairKey = key;
+    const meta = DAMAGE_META[key];
+    const cost = getDamageCost(key);
+    Audio8Bit.click();
+    $('panel-modal').classList.add('hidden');
+    $('bank-overlay').classList.add('hidden');
+    $('repair-popup-title').textContent = `REPAIR: ${meta.name.toUpperCase()}`;
+    $('repair-popup-desc').textContent = meta.desc;
+    $('repair-popup-price').textContent = `REPAIR COST: $${cost}`;
+    const confirmBtn = $('btn-repair-confirm');
+    confirmBtn.textContent = `REPAIR $${cost}`;
+    confirmBtn.disabled = state.cash < cost;
+    $('repair-popup').classList.remove('hidden');
+  }
+  function closeRepairPopup() {
+    activeRepairKey = null;
+    $('repair-popup').classList.add('hidden');
+  }
+  if ($('btn-repair-close')) $('btn-repair-close').addEventListener('click', () => { Audio8Bit.click(); closeRepairPopup(); });
+  if ($('btn-repair-cancel')) $('btn-repair-cancel').addEventListener('click', () => { Audio8Bit.click(); closeRepairPopup(); });
+  if ($('btn-repair-confirm')) {
+    $('btn-repair-confirm').addEventListener('click', () => {
+      if (!activeRepairKey || !state.cabinDamage?.[activeRepairKey]) return closeRepairPopup();
+      const cost = getDamageCost(activeRepairKey);
+      if (state.cash < cost) return Audio8Bit.fail();
+      state.cash -= cost;
+      const name = DAMAGE_META[activeRepairKey].name;
+      state.cabinDamage[activeRepairKey] = false;
+      if (state.cabinDamageCosts) delete state.cabinDamageCosts[activeRepairKey];
+      Audio8Bit.cook();
+      log(`Repaired ${name} for $${cost}!`);
+      closeRepairPopup();
+      updateHUD();
+      saveGame();
+    });
+  }
 
   // =========================================================
   // ICE LAKE BANK PARCHMENT LOAN MODAL ($150, +$15/MONTH)
@@ -2058,14 +2529,18 @@
     document.querySelectorAll('.diff-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.diff === selectedDifficulty);
     });
-    const endlessBtn = $('btn-endless-toggle');
-    if (endlessBtn) {
-      endlessBtn.textContent = selectedEndless ? 'ENDLESS: ON (∞)' : 'ENDLESS: OFF';
-      endlessBtn.classList.toggle('active', selectedEndless);
-    }
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.mode === selectedMode);
+    });
     const descEl = $('diff-desc');
     if (descEl) {
-      descEl.textContent = diff.desc + (selectedEndless ? ' • Endless Mode active (no 2-year limit).' : '');
+      let modeNote = '';
+      if (selectedMode === 'classic_endless') {
+        modeNote = ' • Old Endless: classic monthly loop with no 2-year limit.';
+      } else if (selectedMode === 'quota_endless') {
+        modeNote = ' • New Endless: 4 Seasons/Yr (2:00 each)! Winter = Legal Prep (No Rent); Spring/Summer/Autumn = Illegal + Pay Rent ($400+) for Seasonal Bonus Crates & Modifiers!';
+      }
+      descEl.textContent = diff.desc + modeNote;
     }
   }
 
@@ -2077,25 +2552,39 @@
     });
   });
 
-  const endlessToggle = $('btn-endless-toggle');
-  if (endlessToggle) {
-    endlessToggle.addEventListener('click', () => {
+  document.querySelectorAll('.mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
       Audio8Bit.click();
-      selectedEndless = !selectedEndless;
+      selectedMode = btn.dataset.mode || 'story';
       updateTitleSetupUI();
     });
-  }
+  });
   updateTitleSetupUI();
+
+  const payRentBtn = $('btn-pay-rent');
+  if (payRentBtn) {
+    payRentBtn.addEventListener('click', paySeasonalRent);
+  }
 
   function startNewRun() {
     Audio8Bit.click();
-    state = createFreshState(selectedDifficulty, selectedEndless);
+    state = createFreshState(selectedDifficulty, selectedMode);
+    if (isQuotaEndless()) {
+      state.seasonIndex = 0;
+      state.rentQuota = 0;
+      state.seasonModId = rollSeasonModifier();
+    }
     scheduleMonthEvents();
     state.phase = 'cabin';
     saveGame();
     showCabinUI();
     const diff = getDiffConfig();
-    log(`Year 1 JAN [${diff.label}${state.endlessMode ? ' ENDLESS ∞' : ''}] — Started with $${state.cash}! Click the Ice Hole to fish.`);
+    if (isQuotaEndless()) {
+      const mod = getActiveSeasonMod();
+      log(`NEW ENDLESS Y1 WINTER [${diff.label}] — Legal fishing prep (No Rent, 2:00)! Mod: ${mod ? mod.name + ' (' + mod.desc + ')' : ''}`);
+    } else {
+      log(`Year 1 JAN [${diff.label}${state.endlessMode ? ' OLD ENDLESS ∞' : ''}] — Started with $${state.cash}! Click the Ice Hole to fish.`);
+    }
   }
 
   $('btn-start').addEventListener('click', startNewRun);
@@ -2103,9 +2592,11 @@
     Audio8Bit.click();
     if (loadGame()) {
       selectedDifficulty = state.difficulty;
-      selectedEndless = state.endlessMode;
+      selectedMode = state.gameMode || 'story';
       showCabinUI();
-      log(`Resumed Year ${state.year} Month ${state.month} [${getDiffConfig().label}${state.endlessMode ? ' ∞' : ''}].`);
+      log(isQuotaEndless()
+        ? `Resumed NEW ENDLESS Y${state.year} ${getCurrentSeasonObj().name} [${getDiffConfig().label}].`
+        : `Resumed Year ${state.year} Month ${state.month} [${getDiffConfig().label}${state.endlessMode ? ' ∞' : ''}].`);
     }
   });
 
@@ -2116,7 +2607,7 @@
 
   $('btn-fish').addEventListener('click', startFishing);
   $('btn-rig').addEventListener('click', () => openPanel('rig'));
-  $('btn-shop').addEventListener('click', () => openPanel('shop_gear'));
+  $('btn-shop').addEventListener('click', () => openPanel('shop_items'));
   $('btn-cooler').addEventListener('click', () => openPanel('cooler'));
   $('btn-repair').addEventListener('click', () => openPanel('shop_cabin'));
   $('btn-panel-close').addEventListener('click', () => {
@@ -2170,16 +2661,24 @@
     Audio8Bit.click();
     const out = $('enc-extra-scan');
     out.classList.remove('hidden');
-    out.textContent = `BODY TEMP: ${state.encounter.data.temp}`;
+    out.textContent = state.encounter.data.scanClue || 'LENS: Faint thermal haze on glass';
     $('btn-peephole-scan').disabled = true;
   });
 
   $('btn-shoot-hook').addEventListener('click', shootGiantHook);
+  const hookShopBtn = $('btn-hook-shop');
+  if (hookShopBtn) {
+    hookShopBtn.addEventListener('click', () => {
+      openPanel(state.upgrades.upg_shotgun ? 'shop_items' : 'shop_cabin');
+    });
+  }
 
   const isPullKey = (code) => code === 'KeyW' || code === 'ArrowUp' || code === 'ShiftLeft' || code === 'ShiftRight';
 
   window.addEventListener('keydown', (e) => {
-    if ((state.phase === 'giant_hook' || state.phase === 'giant_crash') && e.code === 'KeyF') {
+    const giantKeyNow = state.phase === 'giant_hook' || state.phase === 'giant_crash'
+      || (state.phase === 'fishing' && (state.activeCabinEvent === 'giant_hook' || state.activeCabinEvent === 'giant_crash'));
+    if (giantKeyNow && e.code === 'KeyF') {
       e.preventDefault();
       shootGiantHook();
     } else if (state.phase === 'fishing') {
@@ -2233,7 +2732,9 @@
       }
     }
 
-    if (state.phase !== 'title' && state.phase !== 'ending') {
+    if (state.phase === 'title') {
+      Sprites8Bit.drawTitleArt($('title-art-canvas'), tick);
+    } else if (state.phase !== 'ending') {
       Sprites8Bit.drawFishingWindow(fCtx, state, tick);
     }
 
